@@ -1,5 +1,5 @@
 name: zr-desk17
-# zdesk-workflow-version: 3
+# zdesk-workflow-version: 6
 # Bundled with ZD-DESK. Session hard cap: 5 hours (300 minutes).
 
 on:
@@ -89,49 +89,69 @@ jobs:
           <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
           <meta name="theme-color" content="#04070a"><title>ZIAD · Desktop</title>
           <style>
-          :root{--neon:#00ffa3;--ink:#e9fff6;--dim:#6f9a88;--glass:rgba(6,14,11,.86);--line:rgba(0,255,163,.18)}
+          :root{--neon:#00ffa3;--ink:#e9fff6;--dim:#6f9a88;--glass:rgba(6,14,11,.86);--line:rgba(0,255,163,.18);
+           --warn:#ffb800;--bad:#ff5f6d;--sz:clamp(30px,5.1vh,42px)}
           *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
           html,body{margin:0;height:100%;overflow:hidden;background:#000;color:var(--ink);
            font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
           #screen{position:fixed;inset:0;background:#000;overflow:hidden}
-          #stage{position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:0 0}
+          #stage{position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:0 0;display:flex;align-items:center;justify-content:center}
           #stage canvas{outline:none}
           #rc{position:fixed;inset:0;z-index:14;display:none;touch-action:none}
           #rc.on{display:block}
           #pan{position:fixed;inset:0;z-index:13;display:none;touch-action:none;cursor:grab}
           #pan.on{display:block}
           #side{position:fixed;top:50%;right:0;transform:translateY(-50%);z-index:30;display:flex;flex-direction:column;
-           gap:5px;padding:7px 5px;max-height:86vh;overflow-y:auto;background:var(--glass);
+           align-items:center;gap:4px;padding:6px 4px;max-height:94vh;overflow-y:auto;overscroll-behavior:contain;
+           -webkit-overflow-scrolling:touch;touch-action:pan-y;background:var(--glass);
            border:1px solid var(--line);border-inline-end:0;border-radius:14px 0 0 14px;backdrop-filter:blur(16px);
            transition:transform .2s ease}
           #side.hide{transform:translateY(-50%) translateX(120%)}
           #side::-webkit-scrollbar{width:0}
-          .ico{width:42px;height:42px;display:flex;align-items:center;justify-content:center;border-radius:11px;
-           background:rgba(0,255,163,.05);border:1px solid var(--line);cursor:pointer;transition:.15s;color:var(--ink);flex:0 0 auto}
+          .ico{width:var(--sz);height:var(--sz);display:flex;align-items:center;justify-content:center;border-radius:11px;
+           background:rgba(0,255,163,.05);border:1px solid var(--line);cursor:pointer;transition:.15s;color:var(--ink);flex:0 0 auto;
+           user-select:none;-webkit-user-select:none}
           .ico:active{transform:scale(.93)}
           .ico.on{background:rgba(0,255,163,.2);border-color:var(--neon);color:var(--neon);box-shadow:0 0 14px rgba(0,255,163,.3)}
-          .ico svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+          .ico svg{width:calc(var(--sz) * .48);height:calc(var(--sz) * .48);fill:none;stroke:currentColor;stroke-width:1.7;
+           stroke-linecap:round;stroke-linejoin:round}
+          #bFill{flex-direction:column;gap:1px}
+          #bFill svg{width:calc(var(--sz) * .42);height:calc(var(--sz) * .42)}
+          #bFill b{font-size:7px;font-weight:800;line-height:1;letter-spacing:0}
           .ico .sndOff{display:none}
+          .ico .sndMute{display:none}
           .ico.mute .sndOn{display:none}
           .ico.mute .sndOff{display:inline}
+          .ico.silent .sndOn{display:none}
+          .ico.silent .sndMute{display:inline}
+          /* scroll rocker: up on top, down below, one slot so the bar stays short in portrait */
+          #rock{display:flex;flex-direction:column;width:var(--sz);flex:0 0 auto;border:1px solid var(--line);
+           border-radius:11px;overflow:hidden;background:rgba(0,255,163,.05)}
+          #rock .ico{width:100%;height:calc(var(--sz) * .86);border:0;border-radius:0;background:transparent}
+          #rock .ico:active,#rock .ico.on{background:rgba(0,255,163,.22);color:var(--neon);transform:none}
+          #rock .sep{height:1px;background:var(--line);flex:0 0 auto}
           #tab{position:fixed;top:50%;right:0;transform:translateY(-50%);z-index:31;width:22px;height:60px;
            background:var(--glass);border:1px solid var(--line);border-inline-end:0;border-radius:12px 0 0 12px;
            display:none;align-items:center;justify-content:center;color:var(--neon);font-size:13px;backdrop-filter:blur(16px)}
           #tab.on{display:flex}
-          .pill{position:fixed;top:calc(8px + env(safe-area-inset-top));left:10px;z-index:29;display:flex;align-items:center;gap:5px;
-           background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:10.5px;color:var(--dim);
-           backdrop-filter:blur(14px)}
-          .dot{width:6px;height:6px;border-radius:50%;background:#ff8a95}
+          .pill{position:fixed;top:calc(8px + env(safe-area-inset-top));left:8px;z-index:29;display:flex;align-items:center;gap:5px;
+           background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:4px 9px;font-size:10px;color:var(--dim);
+           backdrop-filter:blur(14px);max-width:calc(100vw - 60px);flex-wrap:wrap}
+          .dot{width:6px;height:6px;border-radius:50%;background:#ff8a95;flex:0 0 auto}
           .dot.on{background:var(--neon);box-shadow:0 0 8px var(--neon)}
-          .dot.wait{background:#ffb800;animation:p 1s infinite}
+          .dot.wait{background:var(--warn);animation:p 1s infinite}
           @keyframes p{50%{opacity:.3}}
+          #sndTag{font-size:10px;padding:1px 6px;border-radius:999px;border:1px solid var(--line);color:var(--dim);white-space:nowrap}
+          #sndTag.on{color:var(--neon);border-color:rgba(0,255,163,.45);background:rgba(0,255,163,.12)}
+          #sndTag.mute{color:var(--bad);border-color:rgba(255,95,109,.5);background:rgba(255,95,109,.12)}
+          #sndTag.off{color:#03150d;background:var(--warn);border-color:var(--warn);font-weight:800;animation:p 1.1s infinite}
           #kbBar{position:fixed;left:8px;right:8px;bottom:calc(10px + env(safe-area-inset-bottom));display:none;gap:6px;z-index:35}
           #kbBar.on{display:flex}
           #kbIn{flex:1;background:var(--glass);border:1px solid var(--neon);border-radius:12px;color:var(--ink);
            padding:12px 14px;font-size:16px;outline:none;backdrop-filter:blur(14px)}
           #kbBar button{background:var(--glass);border:1px solid var(--line);color:var(--ink);border-radius:12px;
            padding:0 14px;font-size:12px}
-          #panel{position:fixed;top:50%;right:56px;transform:translateY(-50%);width:200px;background:var(--glass);
+          #panel{position:fixed;top:50%;right:calc(var(--sz) + 16px);transform:translateY(-50%);width:200px;background:var(--glass);
            border:1px solid var(--line);border-radius:16px;padding:12px;backdrop-filter:blur(18px);display:none;z-index:32}
           #panel.on{display:block}
           #panel h4{margin:0 0 8px;font-size:10.5px;letter-spacing:.14em;color:var(--dim)}
@@ -152,29 +172,117 @@ jobs:
            background:var(--glass);border:1px solid var(--neon);color:var(--neon);border-radius:999px;padding:7px 16px;
            font-size:11.5px;opacity:0;transition:opacity .25s;z-index:36;pointer-events:none}
           #toast.on{opacity:1}
-          @media (max-width:480px){.ico{width:40px;height:40px;border-radius:10px}#side{gap:4px;padding:6px 4px}}
-          @media (max-height:560px){.ico{width:34px;height:34px}#side{gap:3px;padding:5px 4px;max-height:92vh}.ico svg{width:16px;height:16px}}
+          /* audio unlock card: shown until the browser really lets the page play sound */
+          #aunlock{position:fixed;left:8px;right:8px;bottom:calc(58px + env(safe-area-inset-bottom));z-index:38;display:none;
+           justify-content:center;pointer-events:none}
+          #aunlock.on{display:flex}
+          #aunlock .card{pointer-events:auto;max-width:min(360px,92vw);background:rgba(9,18,14,.96);
+           border:1px solid var(--warn);border-radius:16px;padding:12px 14px;text-align:center;
+           box-shadow:0 10px 34px rgba(0,0,0,.55)}
+          #aunlock .t{font-size:13px;font-weight:800;color:var(--warn);margin-bottom:4px}
+          #aunlock .s{font-size:11px;color:var(--dim);line-height:1.5;margin-bottom:9px}
+          #aunlock button{width:100%;background:linear-gradient(90deg,#ffb800,#ffd97a);border:0;border-radius:12px;padding:11px;
+           font-weight:900;color:#241a00;font-size:13.5px;cursor:pointer}
+          #aunlock .s2{font-size:9.5px;color:#5d7d70;line-height:1.5;margin-top:7px}
+          #dbg{position:fixed;top:calc(8px + env(safe-area-inset-top));left:8px;z-index:39;display:none;
+           background:rgba(0,0,0,.82);border:1px solid var(--line);border-radius:10px;padding:6px 8px;font:10px/1.45 ui-monospace,monospace;
+           color:var(--neon);white-space:pre;direction:ltr;text-align:left;max-width:94vw;overflow:hidden}
+          #dbg.on{display:block}
+          /* ---------- right-edge trackpad drawer ----------
+             A drawer that slides in from the right edge. Shut, only the arrow tab shows, so
+             the desktop keeps the whole screen. Open, the tall pad on top drives the desktop
+             pointer relatively and the thumb buttons under it click, scroll and drag-lock. */
+          #dtab{position:fixed;right:0;top:0;z-index:39;width:26px;height:78px;display:flex;flex-direction:column;
+           align-items:center;justify-content:center;gap:5px;background:linear-gradient(180deg,rgba(9,22,17,.96),rgba(6,14,11,.96));
+           border:1px solid var(--line);border-inline-end:0;border-radius:14px 0 0 14px;color:var(--neon);cursor:pointer;
+           box-shadow:-8px 0 26px rgba(0,0,0,.55);backdrop-filter:blur(14px);touch-action:none;
+           user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:opacity .18s ease,transform .18s ease}
+          #dtab.shut{opacity:0;transform:translateX(8px);pointer-events:none}
+          #dtab:active{transform:scale(.95)}
+          #dtab svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+          #dtab .grip{width:2px;height:16px;border-radius:2px;background:rgba(0,255,163,.42)}
+          #drawer{position:fixed;right:0;top:calc(10px + env(safe-area-inset-top));bottom:calc(10px + env(safe-area-inset-bottom));
+           z-index:39;width:min(120px,33vw);display:flex;flex-direction:column;gap:6px;padding:8px;overflow:hidden;
+           background:linear-gradient(180deg,rgba(8,19,15,.97),rgba(4,10,8,.95));border:1px solid var(--line);
+           border-inline-end:0;border-radius:18px 0 0 18px;box-shadow:-22px 0 50px rgba(0,0,0,.62);backdrop-filter:blur(18px);
+           transform:translateX(calc(100% + 44px));transition:transform .3s cubic-bezier(.22,.8,.24,1);
+           pointer-events:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+          #drawer.open{transform:translateX(0);pointer-events:auto}
+          #dhead{flex:0 0 auto;display:flex;align-items:center;gap:5px;padding:0 0 1px}
+          #dhead .dt{font-size:9.5px;letter-spacing:.02em;color:var(--neon);font-weight:800;white-space:nowrap}
+          #dhead .dh{display:none}
+          #dClose{width:26px;height:26px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;
+           border:1px solid var(--line);border-radius:10px;background:rgba(0,255,163,.06);color:var(--neon);
+           font-size:13px;line-height:1;border-radius:8px;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
+          #dClose:active{background:rgba(0,255,163,.2);border-color:var(--neon)}
+          #pad{position:relative;flex:1 1 auto;min-height:0;border:1px solid rgba(0,255,163,.22);border-radius:12px;
+           background:radial-gradient(120% 80% at 50% 0%,rgba(0,255,163,.08),rgba(0,0,0,.34) 72%),rgba(255,255,255,.012);
+           touch-action:none;overflow:hidden;transition:border-color .15s,box-shadow .15s}
+          #pad.on{border-color:rgba(0,255,163,.6);box-shadow:inset 0 0 0 1px rgba(0,255,163,.14),inset 0 0 30px rgba(0,255,163,.1)}
+          #pad.drag{border-color:var(--warn);box-shadow:inset 0 0 0 1px rgba(255,184,0,.3),inset 0 0 30px rgba(255,184,0,.1)}
+          #pad .grid{position:absolute;inset:0;pointer-events:none;
+           background-image:linear-gradient(rgba(0,255,163,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(0,255,163,.05) 1px,transparent 1px);
+           background-size:20px 20px}
+          #padDot{position:absolute;left:0;top:0;width:14px;height:14px;border-radius:50%;background:rgba(0,255,163,.9);
+           box-shadow:0 0 12px rgba(0,255,163,.75);pointer-events:none;opacity:.5;transition:opacity .2s}
+          #pad.on #padDot{opacity:.95}
+          #padHint{position:absolute;left:0;right:0;bottom:7px;text-align:center;font-size:9px;color:var(--dim);
+           pointer-events:none;transition:opacity .35s}
+          #dbtns{flex:0 0 auto;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+          .dbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:52px;padding:0;
+           border:1px solid var(--line);border-radius:12px;background:rgba(0,255,163,.06);color:var(--ink);
+           font:800 10px/1.12 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center;cursor:pointer;touch-action:none;
+           user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;transition:.12s}
+          .dbtn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+          .dbtn:active,.dbtn.on{background:rgba(0,255,163,.2);border-color:var(--neon);color:var(--neon);
+           box-shadow:0 0 16px rgba(0,255,163,.22);transform:scale(.97)}
+          #dDrag{grid-column:1 / -1;height:46px;flex-direction:row;gap:6px;font-size:10px}
+          #dDrag.on{background:rgba(255,184,0,.16);border-color:var(--warn);color:var(--warn);box-shadow:0 0 16px rgba(255,184,0,.2)}
+          @media (max-height:640px){.dbtn{height:46px}#dDrag{height:42px}}
+          @media (max-width:480px){:root{--sz:clamp(30px,4.7vh,40px)}}
+          @media (max-height:600px){:root{--sz:30px}}
           </style></head>
           <body>
           <div id="screen"><div id="stage"></div></div>
           <div id="pan"></div>
           <div id="rc"></div>
-          <div class="pill"><span class="dot" id="dot"></span><span id="st">غير متصل</span></div>
+          <div class="pill"><span class="dot" id="dot"></span><span id="st">غير متصل</span><span id="sndTag" class="off">🔇 الصوت مقفول</span></div>
           <div id="side">
             <div class="ico" id="bKb" title="كيبورد"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></div>
             <div class="ico" id="bBtn" title="كليك شمال"><svg viewBox="0 0 24 24"><path d="M9 4h6a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4z"/><path d="M12 4v6"/></svg></div>
             <div class="ico" id="bDbl" title="دبل كليك"><svg viewBox="0 0 24 24"><path d="M8 4h4a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z"/><path d="M19 8v6M22 8v6"/></svg></div>
+            <div id="rock">
+              <div class="ico" id="bUp" title="تمرير لفوق"><svg viewBox="0 0 24 24"><path d="M6 14l6-6 6 6"/><path d="M6 19h12"/></svg></div>
+              <div class="sep"></div>
+              <div class="ico" id="bDn" title="تمرير لتحت"><svg viewBox="0 0 24 24"><path d="M6 10l6 6 6-6"/><path d="M6 5h12"/></svg></div>
+            </div>
             <div class="ico" id="bZin" title="تكبير"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.3-4.3M8 11h6M11 8v6"/></svg></div>
             <div class="ico" id="bZout" title="تصغير"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.3-4.3M8 11h6"/></svg></div>
             <div class="ico" id="bFit" title="إرجاع للمقاس الأصلي"><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></div>
+            <div class="ico" id="bFill" title="نسبة: سطح المكتب كامل بدون قص"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path d="M8 12h8"/></svg><b>نسبة</b></div>
             <div class="ico" id="bPan" title="تحريك الشاشة"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-2.5 2.5M12 3l2.5 2.5M12 21l-2.5-2.5M12 21l2.5-2.5M3 12l2.5-2.5M3 12l2.5 2.5M21 12l-2.5-2.5M21 12l-2.5 2.5"/></svg></div>
-            <div class="ico" id="bSnd" title="الصوت"><svg class="sndOn" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><svg class="sndOff" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg></div>
+            <div class="ico" id="bSnd" title="الصوت"><svg class="sndOn" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><svg class="sndOff" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg><svg class="sndMute" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9.5l4.5 5M21.5 9.5l-4.5 5"/></svg></div>
             <div class="ico" id="bFull" title="ملء الشاشة"><svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></div>
             <div class="ico" id="bSet" title="إعدادات"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2 2 2 0 1 1-4 0 1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.9 2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 2.9-1.2 2 2 0 1 1 4 0 1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9 2 2 0 1 1 0 4 1.7 1.7 0 0 0-1.2 2.9z"/></svg></div>
             <div class="ico" id="bRe" title="إعادة اتصال"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></div>
             <div class="ico" id="bHide" title="إخفاء"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div>
           </div>
           <div id="tab">‹</div>
+          <div id="dtab" title="لوحة اللمس">
+            <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+            <div class="grip"></div>
+          </div>
+          <div id="drawer" aria-hidden="true">
+            <div id="dhead"><span class="dt">لوحة اللمس</span><span class="dh">اسحب بإصبعك</span><button id="dClose" title="إغلاق">›</button></div>
+            <div id="pad"><div class="grid"></div><div id="padDot"></div><div id="padHint">حرّك هنا</div></div>
+            <div id="dbtns">
+              <button class="dbtn" id="dL"><svg viewBox="0 0 24 24"><path d="M9 4h6a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4z"/><path d="M12 4v6"/></svg><span>كليك<br>شمال</span></button>
+              <button class="dbtn" id="dR"><svg viewBox="0 0 24 24"><path d="M9 4h6a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4z"/><path d="M12 4v6h7"/></svg><span>كليك<br>يمين</span></button>
+              <button class="dbtn" id="dUp"><svg viewBox="0 0 24 24"><path d="M6 14l6-6 6 6"/><path d="M6 19h12"/></svg><span>تمرير<br>فوق</span></button>
+              <button class="dbtn" id="dDn"><svg viewBox="0 0 24 24"><path d="M6 10l6 6 6-6"/><path d="M6 5h12"/></svg><span>تمرير<br>تحت</span></button>
+              <button class="dbtn" id="dDrag"><svg viewBox="0 0 24 24"><path d="M9 11.5V5.6a1.6 1.6 0 0 1 3.2 0v5.1m0 0V4.4a1.6 1.6 0 0 1 3.2 0v6.3m0 0V6.6a1.6 1.6 0 0 1 3.2 0V14a6.5 6.5 0 0 1-6.5 6.5H12A6.5 6.5 0 0 1 5.5 14v-2.1a1.6 1.6 0 0 1 3.2 0v2.1"/></svg><span id="dDragT">قفل السحب</span></button>
+            </div>
+          </div>
           <div id="panel">
             <h4>الإعدادات</h4>
             <div class="row"><span>ضغط</span><input id="comp" type="range" min="0" max="9" value="2"></div>
@@ -183,6 +291,13 @@ jobs:
             <div class="row"><span>تكبير</span><input id="zm" type="range" min="1" max="8" step="0.25" value="1"></div>
           </div>
           <div id="kbBar"><input id="kbIn" placeholder="اكتب هنا…" autocomplete="off" autocorrect="off" spellcheck="false"><button id="kbClose">إخفاء</button></div>
+          <div id="aunlock"><div class="card">
+            <div class="t">الصوت مقفول من المتصفح</div>
+            <div class="s">المتصفح بيمنع أي صوت لحد ما تضغط بنفسك. اضغط الزرار ده مرة واحدة.</div>
+            <button id="aunlockBtn">🔊 شغّل الصوت</button>
+            <div class="s2">لو لسه مفيش صوت: اتأكد إن زرار الصامت في الموبايل مقفول، وإن صوت الميديا مرفوع.</div>
+          </div></div>
+          <div id="dbg"></div>
           <div id="toast"></div>
           <div id="splash">
             <h1>ZIAD</h1><p>سطح مكتب أوبنتو في المتصفح</p>
@@ -195,8 +310,11 @@ jobs:
           const $=id=>document.getElementById(id);
           const screenEl=$('screen'),stage=$('stage'),splash=$('splash'),pw=$('pw'),go=$('go'),err=$('err'),
                 dot=$('dot'),st=$('st'),panel=$('panel'),rc=$('rc'),kbBar=$('kbBar'),kbIn=$('kbIn'),
-                side=$('side'),tab=$('tab'),toast=$('toast'),panEl=$('pan'),fitBoxEl=$('fit'),zRange=$('zm');
-          let rfb=null,kb=null,fitOn=true,rightMode=false;
+                side=$('side'),tab=$('tab'),toast=$('toast'),panEl=$('pan'),fitBoxEl=$('fit'),zRange=$('zm'),
+                sndTag=$('sndTag'),aunlock=$('aunlock'),dbgEl=$('dbg');
+          const Q=new URLSearchParams(location.search);
+          const DBG=Q.get('dbg')==='1';
+          let rfb=null,kb=null,fitOn=true,rightMode=false,connected=false;
           const WS=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/websockify';
 
           function setState(t,cls){st.textContent=t;dot.className='dot '+(cls||'')}
@@ -208,7 +326,6 @@ jobs:
             c.dispatchEvent(new MouseEvent(type,{clientX:x,clientY:y,button:button,
               buttons:(type==='mousedown')?(button===2?2:1):0,bubbles:true,cancelable:true,view:window}));
           }
-          // right-click overlay: only active in right mode
           rc.addEventListener('pointerdown',e=>{
             e.preventDefault();
             const x=e.clientX,y=e.clientY;
@@ -241,18 +358,28 @@ jobs:
              viewport, and noVNC autoscales the canvas to that stage. Panning only
              translates the stage, so the canvas keeps its own size and noVNC's
              pointer maths (client -> canvas rect -> framebuffer pixel) stays exact. */
-          let zoom=1,panX=0,panY=0,panMode=false,dragging=null;
+          let zoom=1,panX=0,panY=0,panMode=false,dragging=null,synthWheel=0,fillMode=false;
           function fbSize(){const c=cv();return (c&&c.width&&c.height)?{w:c.width,h:c.height}:null}
-          function fitBox(){const f=fbSize();if(!f)return null;const s=Math.min(innerWidth/f.w,innerHeight/f.h);
+          /* the desktop lives inside #screen, which the drawer shrinks: everything that
+             used to measure the window measures the area the desktop really has */
+          function viewW(){return screenEl.clientWidth||innerWidth}
+          function viewH(){return screenEl.clientHeight||innerHeight}
+          function fitBox(){const f=fbSize();if(!f)return null;
+            /* keep-ratio scales the desktop to fit inside its area; fill scales it to cover
+               the area, so the overflow is cropped and the pan button reaches every edge */
+            const s=fillMode?Math.max(viewW()/f.w,viewH()/f.h):Math.min(viewW()/f.w,viewH()/f.h);
             return {w:f.w*s,h:f.h*s}}
           function layout(){
             const f=fbSize(); if(!f) return;
             zoom=Math.max(1,Math.min(8,zoom));
             const base=fitOn?fitBox():{w:f.w,h:f.h};
-            const w=Math.round(base.w*zoom), h=Math.round(base.h*zoom);
+            let w=Math.round(base.w*zoom), h=Math.round(base.h*zoom);
             stage.style.width=w+'px'; stage.style.height=h+'px';
-            if(w<=innerWidth) panX=0; else panX=Math.min(0,Math.max(innerWidth-w,panX));
-            if(h<=innerHeight) panY=0; else panY=Math.min(0,Math.max(innerHeight-h,panY));
+            /* when the fitted desktop is smaller than its area it sits in the middle of
+               it, not jammed into the top-left corner: same maths in landscape, portrait,
+               drawer open or shut, and the zoom anchor below uses these offsets */
+            if(w<=viewW()) panX=Math.round((viewW()-w)/2); else panX=Math.min(0,Math.max(viewW()-w,panX));
+            if(h<=viewH()) panY=Math.round((viewH()-h)/2); else panY=Math.min(0,Math.max(viewH()-h,panY));
             stage.style.transform='translate('+Math.round(panX)+'px,'+Math.round(panY)+'px)';
             if(zRange&&Math.abs(+zRange.value-zoom)>0.01) zRange.value=zoom;
             $('bZin').classList.toggle('on',zoom>1.01);
@@ -262,7 +389,7 @@ jobs:
             z=Math.max(1,Math.min(8,z));
             const f=fbSize(); if(!f){zoom=z;return}
             if(z>1.01&&!fitOn){fitOn=true;fitBoxEl.checked=true;if(rfb)rfb.scaleViewport=true}
-            if(px==null){px=innerWidth/2;py=innerHeight/2}
+            if(px==null){px=viewW()/2;py=viewH()/2}
             const base=fitOn?fitBox():{w:f.w,h:f.h};
             const ox=(px-panX)/(base.w*zoom), oy=(py-panY)/(base.h*zoom);
             zoom=z;
@@ -274,7 +401,19 @@ jobs:
           }
           $('bZin').onclick=()=>zoomTo(zoom*1.5);
           $('bZout').onclick=()=>zoomTo(zoom/1.5);
-          $('bFit').onclick=()=>{zoom=1;panX=0;panY=0;fitOn=true;fitBoxEl.checked=true;if(rfb)rfb.scaleViewport=true;layout();say('إرجاع للمقاس الأصلي')};
+          $('bFit').onclick=()=>{zoom=1;panX=0;panY=0;fitOn=true;fitBoxEl.checked=true;if(rfb)rfb.scaleViewport=true;centerPan();layout();say('إرجاع للمقاس الأصلي')};
+          /* fill or keep the ratio: a cropped desktop with no bars, or the whole desktop
+             with bars where the screen shape forces them. The choice is remembered. */
+          function centerPan(){const f=fbSize();if(!f)return;const base=fitOn?fitBox():{w:f.w,h:f.h};
+            panX=Math.round((viewW()-base.w*zoom)/2);panY=Math.round((viewH()-base.h*zoom)/2)}
+          function fillBtn(){const b=$('bFill');if(!b)return;b.classList.toggle('on',fillMode);
+            const l=b.querySelector('b');if(l)l.textContent=fillMode?'ملء':'نسبة';
+            b.title=fillMode?'الملء: سطح المكتب يغطي المساحة كلها (الحواف مقصوصة، اسحب بالتحريك)':'نسبة: سطح المكتب كامل بدون قص'}
+          function fillSet(on){fillMode=!!on;try{localStorage.setItem('zdfill',fillMode?'1':'0')}catch(_){}
+            fillBtn();zoom=1;centerPan();layout();say(fillMode?'ملء المساحة':'النسبة الأصلية')}
+          $('bFill').onclick=()=>fillSet(!fillMode);
+          try{if(localStorage.getItem('zdfill')==='1')fillMode=true}catch(_){}
+          fillBtn();
           $('bPan').onclick=()=>{
             panMode=!panMode;
             panEl.classList.toggle('on',panMode);
@@ -299,35 +438,159 @@ jobs:
           panEl.addEventListener('pointercancel',endDrag);
           zRange.oninput=e=>zoomTo(+e.target.value);
           screenEl.addEventListener('wheel',e=>{
+            if(synthWheel){return}
             if(!(e.ctrlKey||zoom>1.01)) return;
             e.preventDefault();
             zoomTo(zoom*(e.deltaY<0?1.15:1/1.15),e.clientX,e.clientY);
           },{passive:false});
-          addEventListener('resize',()=>{layout();if(rfb)rfb.scaleViewport=fitOn});
-          addEventListener('orientationchange',()=>setTimeout(()=>{layout();if(rfb)rfb.scaleViewport=fitOn},250));
+          addEventListener('resize',()=>{if(fillMode&&zoom<1.01)centerPan();layout();if(rfb)rfb.scaleViewport=fitOn});
+          addEventListener('orientationchange',()=>setTimeout(()=>{if(fillMode)centerPan();layout();if(rfb)rfb.scaleViewport=fitOn},250));
+
+          /* ---------- scroll arrows ----------
+             One wheel notch per tick into the VNC session. noVNC listens for 'wheel' on
+             its own canvas and turns deltaY into a button-4 / button-5 pointer event, so
+             a synthetic wheel event at the middle of the visible area scrolls whatever
+             window is under the pointer. Held down it repeats, so a long page keeps
+             moving. The event is dispatched on the canvas only (bubbles:false) so it
+             never reaches our own ctrl-wheel zoom handler. */
+          let holdTimer=null,holdDir=0,holdTicks=0,holdEl=null,holdPid=null;
+          function wheelNotch(dir,atX,atY){
+            const c=cv(); if(!c||!connected) return false;
+            const x=(atX==null)?Math.round(viewW()/2):Math.round(atX);
+            const y=(atY==null)?Math.round(viewH()/2):Math.round(atY);
+            let ok=false;
+            try{
+              const ev=new WheelEvent('wheel',{deltaY:dir*120,deltaX:0,deltaMode:0,
+                clientX:x,clientY:y,bubbles:false,cancelable:true,view:window});
+              ok=c.dispatchEvent(ev);
+            }catch(e){ ok=false }
+            if(!ok){
+              /* last resort for an engine without WheelEvent: button 4/5 through noVNC */
+              try{
+                if(typeof rfb._sendMouse==='function'){
+                  const r=c.getBoundingClientRect();
+                  const ex=(x-r.left)*(c.clientWidth||r.width)/Math.max(1,r.width);
+                  const ey=(y-r.top)*(c.clientHeight||r.height)/Math.max(1,r.height);
+                  const mask=dir<0?0x08:0x10;
+                  rfb._sendMouse(ex,ey,mask); rfb._sendMouse(ex,ey,0);
+                  ok=true;
+                }
+              }catch(e){}
+            }
+            return ok;
+          }
+          /* el is the button that lit up, pid the finger holding it. Both are tracked so a
+             second finger on the trackpad pad never cancels a scroll that is still held. */
+          function scrollStart(dir,el,pid){
+            scrollStop();
+            holdDir=dir; holdTicks=0; holdPid=(pid===undefined?null:pid);
+            holdEl=el||$(dir<0?'bUp':'bDn');
+            if(!connected){ if(holdEl)holdEl.classList.add('on'); setTimeout(scrollStop,160); return }
+            /* Slow for the first few notches so a short hold nudges the page, then speed
+               up once the button is clearly being held. */
+            const tick=()=>{
+              wheelNotch(dir,padScrollX(),padScrollY());
+              holdTicks++;
+              if(holdTicks===6&&holdTimer){clearInterval(holdTimer);holdTimer=setInterval(tick,75)}
+            };
+            tick();
+            holdTimer=setInterval(tick,115);
+            if(holdEl)holdEl.classList.add('on');
+            try{if(navigator.vibrate)navigator.vibrate(8)}catch(_){}
+          }
+          function scrollStop(){
+            if(holdTimer){clearInterval(holdTimer);holdTimer=null}
+            if(holdEl)holdEl.classList.remove('on');
+            holdEl=null; holdPid=null;
+          }
+          /* wheel notches go to the virtual pointer when the drawer has one, so scroll
+             lands on whatever the cursor is over; otherwise the middle of the screen */
+          function padScrollX(){const p=(typeof vpClient==='function')?vpClient():null;return p?p.x:null}
+          function padScrollY(){const p=(typeof vpClient==='function')?vpClient():null;return p?p.y:null}
+          function bindHold(el,dir){
+            el.addEventListener('pointerdown',e=>{
+              e.preventDefault();e.stopPropagation();
+              try{el.setPointerCapture(e.pointerId)}catch(_){}
+              scrollStart(dir,el,e.pointerId);
+            });
+            el.addEventListener('contextmenu',e=>e.preventDefault());
+            el.addEventListener('dblclick',e=>e.preventDefault());
+          }
+          bindHold($('bUp'),-1);
+          bindHold($('bDn'),1);
+          addEventListener('pointerup',e=>{if(holdPid===null||e.pointerId===holdPid)scrollStop()});
+          addEventListener('pointercancel',e=>{if(holdPid===null||e.pointerId===holdPid)scrollStop()});
+          addEventListener('blur',scrollStop);
+          document.addEventListener('visibilitychange',()=>{if(document.hidden)scrollStop()});
 
           /* ---------- audio ----------
              PCM (48k stereo s16le) arrives over its own websocket from the runner's
-             PulseAudio null-sink monitor, and is scheduled into a WebAudio context with
-             a small jitter buffer. Sound is on by default, but the context is only
-             resumed from a real tap, so browsers never block it. */
+             PulseAudio null-sink monitor and is scheduled into a WebAudio context with a
+             small jitter buffer.
+
+             Browsers keep an AudioContext suspended until a real user gesture, and a
+             suspended context silently swallows every buffer, which is exactly what
+             "the bridge says it sends frames but I hear nothing" looks like. So:
+               - any real tap resumes the context (never changes the mute state),
+               - a big Arabic card keeps asking for that one tap until the context is
+                 actually running,
+               - the sound button has three unmistakable states: on / muted / needs a tap,
+               - the analyser after the gain node proves samples are really going out. */
           const AIN=48000;
-          let actx=null,gain=null,playT=0,aws=null,sndOn=false,muted=false,rsPos=0,got=0,rx=0;
+          let actx=null,gain=null,an=null,playT=0,aws=null,sndOn=false,muted=false,rsPos=0,
+              got=0,rx=0,dropped=0,peakIn=0,peakMax=0,statCache=null;
           try{muted=localStorage.getItem('zdsnd')==='off'}catch(_){}
-          function sndUI(){
-            const b=$('bSnd');
-            b.classList.toggle('mute',muted||!sndOn);
-            b.classList.toggle('on',sndOn&&!muted);
-            b.title=(muted||!sndOn)?'تشغيل الصوت':'كتم الصوت';
-          }
+
           function audioURL(){return (location.protocol==='https:'?'wss://':'ws://')+location.host+'/audio'}
           function ensureCtx(){
             if(actx) return actx;
-            try{actx=new (window.AudioContext||window.webkitAudioContext)({sampleRate:AIN,latencyHint:'interactive'})}
-            catch(e){try{actx=new (window.AudioContext||window.webkitAudioContext)()}catch(_){return null}}
-            gain=actx.createGain(); gain.gain.value=muted?0:1; gain.connect(actx.destination);
+            const AC=window.AudioContext||window.webkitAudioContext;
+            if(!AC) return null;
+            try{actx=new AC({sampleRate:AIN,latencyHint:'interactive'})}
+            catch(e){try{actx=new AC()}catch(_){return null}}
+            try{
+              gain=actx.createGain(); gain.gain.value=muted?0:1;
+              an=actx.createAnalyser(); an.fftSize=2048;
+              gain.connect(an); an.connect(actx.destination);
+            }catch(e){try{gain=actx.createGain();gain.connect(actx.destination)}catch(_){}}
             playT=0;
+            actx.onstatechange=()=>{syncUI()};
             return actx;
+          }
+          /* a one-sample silent buffer inside the gesture is what actually starts the
+             clock on iOS Safari; resume() alone can resolve while still suspended */
+          function prime(){
+            try{
+              const b=actx.createBuffer(1,1,actx.sampleRate);
+              const s=actx.createBufferSource(); s.buffer=b; s.connect(gain||actx.destination);
+              s.start(0);
+            }catch(e){}
+          }
+          function unlockAudio(){
+            if(!ensureCtx())return false;
+            if(actx.state!=='running'){
+              try{
+                const p=actx.resume();
+                if(p&&p.catch)p.catch(()=>{});
+              }catch(e){}
+            }
+            prime();
+            return actx.state==='running';
+          }
+          function syncUI(){
+            const running=!!actx&&actx.state==='running';
+            const b=$('bSnd');
+            b.classList.toggle('on',sndOn&&!muted&&running);
+            b.classList.toggle('mute',sndOn&&muted);
+            b.classList.toggle('silent',!sndOn||!running);
+            b.title=!sndOn||!running?'تشغيل الصوت':(muted?'كتم الصوت':'كتم الصوت');
+            let tag,tc;
+            if(!sndOn||!running){tag='🔇 اضغط لتشغيل الصوت';tc='off'}
+            else if(muted){tag='🔈 الصوت مكتوم';tc='mute'}
+            else{tag='🔊 الصوت شغال';tc='on'}
+            sndTag.textContent=tag; sndTag.className=tc;
+            const need=connected&&(!sndOn||!running);
+            aunlock.classList.toggle('on',!!need);
           }
           function openAudio(){
             if(aws&&(aws.readyState===0||aws.readyState===1))return;
@@ -339,16 +602,27 @@ jobs:
             aws.onerror=()=>{try{aws.close()}catch(_){}};
           }
           function startSound(){
-            if(!ensureCtx())return;
-            if(actx.state==='suspended')actx.resume().catch(()=>{});
-            sndOn=true; sndUI(); openAudio();
+            sndOn=true; muted=false;
+            unlockAudio();
+            applyGain();
+            openAudio();
+            syncUI();
+            setTimeout(()=>{unlockAudio();syncUI()},150);
+          }
+          function applyGain(){
+            if(gain)gain.gain.value=muted?0:1;
+            try{localStorage.setItem('zdsnd',muted?'off':'on')}catch(_){}
           }
           function pushPCM(buf){
             rx++;
-            if(!actx||muted||actx.state!=='running')return;
             const src=new Int16Array(buf);
             const n=src.length>>1;
             if(!n)return;
+            let mx=0;
+            for(let i=0;i<src.length;i++){const v=src[i]<0?-src[i]:src[i];if(v>mx)mx=v}
+            peakIn=mx/32768;
+            if(peakIn>peakMax)peakMax=peakIn;
+            if(!actx||actx.state!=='running'||muted){dropped++;return}
             const rate=actx.sampleRate;
             let m=n,outL,outR;
             if(Math.abs(rate-AIN)<1){
@@ -368,28 +642,45 @@ jobs:
               }
               rsPos=p-n;
             }
-            const now=actx.currentTime;
-            if(playT===0||playT<now+0.02||playT>now+0.6) playT=now+0.18;
-            const ab=actx.createBuffer(2,m,rate);
-            ab.copyToChannel(outL,0); ab.copyToChannel(outR,1);
-            const s=actx.createBufferSource();
-            s.buffer=ab; s.connect(gain);
-            s.start(playT);
-            playT+=m/rate;
-            got+=m;
+            try{
+              const now=actx.currentTime;
+              if(playT===0||playT<now+0.02||playT>now+0.6) playT=now+0.12;
+              const ab=actx.createBuffer(2,m,rate);
+              ab.copyToChannel(outL,0); ab.copyToChannel(outR,1);
+              const s=actx.createBufferSource();
+              s.buffer=ab; s.connect(gain||actx.destination);
+              s.start(playT);
+              playT+=m/rate;
+              got+=m;
+            }catch(e){}
           }
-          $('bSnd').onclick=()=>{
-            if(!sndOn){startSound();muted=false}
-            else{muted=!muted}
-            if(gain)gain.gain.value=muted?0:1;
-            try{localStorage.setItem('zdsnd',muted?'off':'on')}catch(_){}
-            sndUI();
-            say(muted?'الصوت مكتوم':'الصوت شغال');
+          $('bSnd').onclick=e=>{
+            e.preventDefault();e.stopPropagation();
+            if(!sndOn||!actx||actx.state!=='running'){startSound();say('الصوت شغال')}
+            else{muted=!muted;applyGain();syncUI();say(muted?'الصوت مكتوم':'الصوت شغال')}
           };
-          sndUI();
+          $('aunlockBtn').onclick=e=>{e.preventDefault();e.stopPropagation();startSound();say('الصوت شغال')};
+          /* Any real tap outside the controls starts the sound. The controls are skipped
+             on purpose: they call startSound themselves, and letting this listener also
+             fire first made a tap on the speaker button turn the sound on and then mute
+             it in the same gesture. */
+          addEventListener('pointerdown',e=>{
+            const t=e.target;
+            if(t&&t.closest&&t.closest('#side,#splash,#panel,#aunlock,#kbBar,#tab'))return;
+            if(!sndOn)startSound();
+            else if(!actx||actx.state!=='running'){unlockAudio();syncUI();setTimeout(syncUI,150)}
+          },{capture:true});
+          document.addEventListener('visibilitychange',()=>{
+            if(!document.hidden&&sndOn&&actx&&actx.state!=='running'){unlockAudio();syncUI()}
+          });
+          syncUI();
 
-          /* first real tap anywhere turns the sound on (covers ?pw= auto-connect) */
-          addEventListener('pointerdown',()=>{if(!sndOn)startSound()},{capture:true,once:false});
+          /* periodic server-side truth: what the bridge captured and sent, which sink the
+             desktop writes into, and how far the desktop page has scrolled */
+          function pollStat(){
+            fetch('audio-stat',{cache:'no-store'}).then(r=>r.json()).then(j=>{statCache=j}).catch(()=>{});
+          }
+          setInterval(pollStat,4000);
 
           // keyboard: diff-based so it works with any mobile keyboard / language
           const SP={Enter:0xff0d,Tab:0xff09,Backspace:0xff08,Escape:0xff1b,Delete:0xffff,
@@ -433,16 +724,27 @@ jobs:
             stage.innerHTML='';stage.appendChild(target);
             try{rfb=new RFB(target,WS,{credentials:{password:password||''},shared:true,wsProtocols:['binary']})}
             catch(e){err.textContent='خطأ: '+e.message;go.disabled=false;return}
+            /* noVNC covers the whole page with a mouse-capture div while it thinks a button
+               is held. The pad holds buttons on purpose, so that div would sit on top of the
+               drawer and eat every touch until a tap hit it - that is why the mouse froze
+               after each click. The pad sends its own moves, so the capture is not needed. */
+            try{rfb._grabMouse=function(){};rfb._ungrabMouse=function(){};padDropCapture()}catch(_){}
             rfb.scaleViewport=fitOn;rfb.resizeSession=true;rfb.background='#000';
             rfb.compressionLevel=+$('comp').value;rfb.qualityLevel=+$('qual').value;
             try{kb=new Keyboard(rfb);kb.grab()}catch(e){console.warn('kb',e)}
             rfb.addEventListener('connect',()=>{
+              connected=true;
               splash.style.display='none';go.disabled=false;setState('متصل','on');
               setTimeout(()=>{layout();if(rfb)rfb.scaleViewport=true},60);
-              if(sndOn)openAudio();
+              if(!sndOn){sndOn=true}
+              unlockAudio();
+              openAudio();
+              syncUI();
+              setTimeout(syncUI,300);
             });
-            rfb.addEventListener('disconnect',e=>{setState('انقطع','');rfb=null;go.disabled=false;
-              splash.style.display='flex';err.textContent=(e.detail&&e.detail.clean)?'انتهت الجلسة':'انقطع الاتصال'});
+            rfb.addEventListener('disconnect',e=>{connected=false;setState('انقطع','');rfb=null;go.disabled=false;
+              scrollStop();
+              splash.style.display='flex';err.textContent=(e.detail&&e.detail.clean)?'انتهت الجلسة':'انقطع الاتصال';syncUI()});
             rfb.addEventListener('credentialsrequired',()=>{splash.style.display='flex';err.textContent='محتاج كلمة السر'});
             rfb.addEventListener('securityfailure',()=>{splash.style.display='flex';err.textContent='كلمة السر غلط'});
           }
@@ -466,16 +768,325 @@ jobs:
           $('qual').oninput=e=>{if(rfb)rfb.qualityLevel=+e.target.value};
           $('fit').onchange=e=>{fitOn=e.target.checked;if(rfb)rfb.scaleViewport=fitOn;if(!fitOn)zoom=1;layout()};
 
-          window.__desk={zoom:()=>zoom,pan:()=>({x:panX,y:panY}),frames:()=>got,rx:()=>rx,gain:()=>gain?gain.gain.value:-1,actx:()=>actx?actx.state:'none',
-            muted:()=>muted,snd:()=>sndOn,clicks:()=>rfb&&rfb.clicks?rfb.clicks:[]};
+          function probe(){
+            let out=0;
+            if(an){try{const a=new Float32Array(an.fftSize);an.getFloatTimeDomainData(a);
+              for(let i=0;i<a.length;i++){const v=a[i]<0?-a[i]:a[i];if(v>out)out=v}}catch(e){}}
+            return {state:actx?actx.state:'none',rate:actx?actx.sampleRate:0,rx:rx,sched:got,dropped:dropped,
+              muted:muted,sndOn:sndOn,peakIn:+peakIn.toFixed(4),peakMax:+peakMax.toFixed(4),peakOut:+out.toFixed(4),
+              ahead:(actx&&playT)?+(playT-actx.currentTime).toFixed(3):0,
+              ws:aws?aws.readyState:-1,connected:connected,zoom:zoom,
+              hold:{dir:holdDir,ticks:holdTicks},stat:statCache};
+          }
+          window.__desk={zoom:()=>zoom,pan:()=>({x:panX,y:panY}),fill:()=>fillMode,fillSet:z=>fillSet(z),frames:()=>got,rx:()=>rx,
+            gain:()=>gain?gain.gain.value:-1,actx:()=>actx?actx.state:'none',muted:()=>muted,snd:()=>sndOn,
+            clicks:()=>rfb&&rfb.clicks?rfb.clicks:[],scroll:()=>({dir:holdDir,ticks:holdTicks}),
+            notch:d=>wheelNotch(d),probe:probe,stat:()=>statCache};
 
-          const q=new URLSearchParams(location.search);
-          if(q.get('pw')){pw.value=q.get('pw');connect(q.get('pw'));setTimeout(()=>say('اضغط على الشاشة لتفعيل الصوت'),900)}
+          /* ---------- right-edge trackpad drawer ----------
+             The pad is a relative pointing device. It keeps its own virtual pointer in
+             framebuffer pixels and pushes each move to noVNC as a real mouse event on the
+             canvas, converted through the canvas rect at that moment. That is the same path
+             a finger on the desktop takes, so the pointer lands on the right framebuffer
+             pixel at any zoom or pan, and noVNC's own maths is never second-guessed. */
+          const drawerEl=$('drawer'),dTab=$('dtab'),padEl=$('pad'),padDotEl=$('padDot'),padHintEl=$('padHint'),
+                dDragEl=$('dDrag'),dDragT=$('dDragT');
+          let drawerOpen=false,vpx=null,vpy=null,
+              padId=null,padDown=null,padLast=null,padMoved=0,padRight=false,padLong=null,
+              dragLatched=false,dragPid=null,dragDownAt=0;
+
+          function fbNow(){return fbSize()}
+          function vpReady(){
+            const f=fbNow(); if(!f) return null;
+            if(vpx===null||vpy===null||vpx>f.w||vpy>f.h){vpx=f.w/2;vpy=f.h/2}
+            vpx=Math.max(0,Math.min(f.w-1,vpx));
+            vpy=Math.max(0,Math.min(f.h-1,vpy));
+            return f;
+          }
+          /* framebuffer pixel -> client point, the inverse of what noVNC does with a real
+             touch: it reads the canvas rect and scales into the canvas backing store */
+          function fbToClient(x,y){
+            const c=cv(); if(!c) return null;
+            const r=c.getBoundingClientRect();
+            if(!r.width||!r.height) return null;
+            return {x:r.left+(x/c.width)*r.width, y:r.top+(y/c.height)*r.height};
+          }
+          function vpClient(){return (vpx===null)?null:fbToClient(vpx,vpy)}
+          /* A pointer move or a click goes to noVNC as a real mouse event on its canvas, at
+             the client point that belongs to the pad's framebuffer pixel.
+
+             Two things made the pad die after a click: the canvas can take the pointer
+             capture while it handles the synthetic press, and then the next finger on the pad
+             is delivered to the canvas instead of the pad. So the capture is handed back right
+             after every synthetic press or release, and the pad also follows its gesture on the
+             document (see padMoveDoc), which keeps working even if something else holds it. */
+          let padMask=0;
+          function padDropCapture(){
+            const g=document.getElementById('noVNC_mouse_capture_elem');
+            if(g&&g.parentNode) g.parentNode.removeChild(g);
+          }
+          function padReleaseCapture(){
+            const c=cv(); if(!c||!c.hasPointerCapture) return;
+            for(let id=1;id<=12;id++){
+              try{ if(c.hasPointerCapture(id)) c.releasePointerCapture(id) }catch(_){}
+            }
+          }
+          function padDispatch(type,button){
+            const c=cv(); if(!c||!connected||vpx===null) return false;
+            padDropCapture();
+            const p=fbToClient(vpx,vpy); if(!p) return false;
+            try{
+              c.dispatchEvent(new MouseEvent(type,{clientX:p.x,clientY:p.y,button:button||0,
+                buttons:padMask,bubbles:true,cancelable:true,view:window}));
+            }catch(e){return false}
+            return true;
+          }
+          function padMove(){return padDispatch('mousemove',0)}
+          function clickAt(button){
+            if(!vpReady()) return false;
+            if(!connected){say('لسه مش متصل');return false}
+            const bit=(button===2)?4:1;                  /* mask: 1 left, 4 right */
+            padMask|=bit;
+            padDispatch('mousedown',button||0);
+            padReleaseCapture();
+            setTimeout(()=>{padMask&=~bit;padDispatch('mouseup',button||0);padReleaseCapture()},60);
+            return true;
+          }
+          function dotPos(){
+            const f=fbNow(); if(!f||!padDotEl) return;
+            const r=padEl.getBoundingClientRect();
+            if(!r.width||!r.height) return;
+            const x=(vpx/(f.w-1))*r.width, y=(vpy/(f.h-1))*r.height;
+            padDotEl.style.transform='translate('+Math.round(x-7)+'px,'+Math.round(y-7)+'px)';
+          }
+          function dragRelease(){
+            if(!dragLatched) return;
+            dragLatched=false;
+            padMask&=~1; padDispatch('mouseup',0); padReleaseCapture();
+            dDragEl.classList.remove('on');
+            dDragT.textContent='قفل السحب';
+            padEl.classList.remove('drag');
+            say('اتفك السحب');
+          }
+          function dragPress(){
+            if(dragLatched) return;
+            if(!vpReady()||!connected){say('لسه مش متصل');return}
+            padMask|=1; padDispatch('mousedown',0); padReleaseCapture();
+            dragLatched=true;
+            dDragEl.classList.add('on');
+            dDragT.textContent='سحب مقفول';
+            padEl.classList.add('drag');
+            try{if(navigator.vibrate)navigator.vibrate(12)}catch(_){}
+          }
+
+          /* ---- drawer open / shut: the arrow tab is the only thing on screen when shut */
+          function drawerSet(open){
+            drawerOpen=!!open;
+            drawerEl.classList.toggle('open',drawerOpen);
+            drawerEl.setAttribute('aria-hidden',drawerOpen?'false':'true');
+            dTab.classList.toggle('shut',drawerOpen);
+            /* the desktop keeps its own width: the drawer takes a strip on the right and the
+               view shrinks beside it, instead of covering it */
+            screenEl.style.right=(drawerOpen?(drawerEl.offsetWidth||0)+'px':'0px');
+            setTimeout(()=>{if(fillMode)centerPan();layout();try{dispatchEvent(new Event('resize'))}catch(_){}},330);
+            if(!drawerOpen){scrollStop();padEndAll()}
+            else{vpReady();dotPos()}
+            layout();
+            if(rfb) rfb.scaleViewport=fitOn;
+            setTimeout(()=>{layout();try{window.dispatchEvent(new Event('resize'))}catch(_){}},0);
+            try{localStorage.setItem('zddrawer',drawerOpen?'1':'0')}catch(_){}
+          }
+          function padEndAll(){
+            clearTimeout(padLong);padLong=null;
+            padId=null;padDown=null;padLast=null;padMoved=0;padRight=false;
+            padEl.classList.remove('on');
+            padUnlisten();
+            if(padMask){padMask=0;padDispatch('mouseup',0);padReleaseCapture()}
+          }
+          function padUnlisten(){
+            document.removeEventListener('pointermove',padMoveDoc);
+            document.removeEventListener('pointerup',padUpDoc,true);
+            document.removeEventListener('pointercancel',padUpDoc,true);
+          }
+          dTab.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();drawerSet(true)});
+          $('dClose').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();drawerSet(false)});
+          drawerEl.addEventListener('contextmenu',e=>e.preventDefault());
+
+          /* the tab stays visible when the drawer is shut and must never sit on top of the
+             right-edge button bar, so it takes the free stretch above or below that bar */
+          function placeTab(){
+            const h=dTab.offsetHeight||78, gap=12, limTop=6, limBot=innerHeight-6;
+            const bar=document.getElementById('side');
+            const barShown=!bar.classList.contains('hide');
+            let top;
+            if(barShown){
+              const r=bar.getBoundingClientRect();
+              const below={a:r.bottom+gap,b:limBot}, above={a:limTop,b:r.top-gap};
+              let band;
+              if(below.b-below.a>=h) band=below;
+              else if(above.b-above.a>=h) band=above;
+              else band={a:limTop,b:limBot};
+              top=(band.a+band.b)/2-h/2;
+            }else{
+              top=innerHeight/2+78-h/2;   /* clear of the bar's own return tab at the centre */
+            }
+            top=Math.max(limTop,Math.min(limBot-h,top));
+            dTab.style.top=Math.round(top)+'px';
+          }
+
+          /* ---- the pad: relative moves, tap = left click, long press / second finger = right
+             The move and the release are followed on the document, not only on the pad, so a
+             gesture can never be stranded on another element mid-drag. */
+          padEl.addEventListener('pointerdown',e=>{
+            e.preventDefault();
+            if(!vpReady()){say('لسه مش متصل');return}
+            if(padId!==null&&e.pointerId!==padId){      /* a second finger: right click */
+              padRight=true;
+              clearTimeout(padLong);padLong=null;
+              clickAt(2);
+              try{if(navigator.vibrate)navigator.vibrate(14)}catch(_){}
+              return;
+            }
+            if(padId===e.pointerId) return;             /* the same finger, already tracked */
+            padId=e.pointerId;
+            try{padEl.setPointerCapture(e.pointerId)}catch(_){}
+            padDown={x:e.clientX,y:e.clientY};
+            padLast={x:e.clientX,y:e.clientY};
+            padMoved=0;padRight=false;
+            padEl.classList.add('on');
+            document.addEventListener('pointermove',padMoveDoc,{passive:false});
+            document.addEventListener('pointerup',padUpDoc,true);
+            document.addEventListener('pointercancel',padUpDoc,true);
+            clearTimeout(padLong);
+            padLong=setTimeout(()=>{
+              if(padId!==null&&padMoved<10&&!padRight){
+                padRight=true;clickAt(2);
+                try{if(navigator.vibrate)navigator.vibrate(14)}catch(_){}
+              }
+            },520);
+          },{passive:false});
+          function padMoveDoc(e){
+            if(e.pointerId!==padId||!padLast) return;
+            if(e.cancelable) e.preventDefault();
+            const f=fbNow(), r=padEl.getBoundingClientRect();
+            if(!f||!r.width||!r.height) return;
+            const dx=e.clientX-padLast.x, dy=e.clientY-padLast.y;
+            padLast={x:e.clientX,y:e.clientY};
+            padMoved=Math.max(padMoved,Math.hypot(e.clientX-padDown.x,e.clientY-padDown.y));
+            if(padMoved>=10&&padLong){clearTimeout(padLong);padLong=null}
+            if(!dx&&!dy) return;
+            /* finger travel across the pad maps to the same fraction of the framebuffer, so
+               a full-width swipe crosses the desktop and a 1px nudge moves ~1 screen px */
+            vpx+=dx/r.width*f.w;
+            vpy+=dy/r.height*f.h;
+            vpReady();
+            padMove();
+            dotPos();
+            if(padHintEl) padHintEl.style.opacity=0;
+          }
+          function padUpDoc(e){
+            if(e.pointerId!==padId) return;
+            padEnd();
+          }
+          function padEnd(){
+            clearTimeout(padLong);padLong=null;
+            const wasRight=padRight, moved=padMoved;
+            padId=null;padDown=null;padLast=null;padRight=false;
+            padEl.classList.remove('on');
+            padUnlisten();
+            padReleaseCapture();
+            if(!wasRight&&moved<10){
+              if(dragLatched) dragRelease();            /* a tap while dragging drops it */
+              else clickAt(0);                          /* tap = left click */
+            }
+          }
+
+          /* ---- thumb buttons under the pad */
+          function dbtnBind(el,fn){
+            el.addEventListener('pointerdown',e=>{
+              e.preventDefault();e.stopPropagation();
+              try{el.setPointerCapture(e.pointerId)}catch(_){}
+              el.classList.add('on');
+              fn(e);
+            });
+            const up=e=>{if(e.pointerId===undefined||true)setTimeout(()=>el.classList.remove('on'),120)};
+            el.addEventListener('pointerup',up);
+            el.addEventListener('pointercancel',up);
+            el.addEventListener('contextmenu',e=>e.preventDefault());
+          }
+          dbtnBind($('dL'),()=>clickAt(0));
+          dbtnBind($('dR'),()=>clickAt(2));
+          dbtnBind($('dUp'),e=>scrollStart(-1,$('dUp'),e.pointerId));
+          dbtnBind($('dDn'),e=>scrollStart(1,$('dDn'),e.pointerId));
+
+          /* drag lock: press and hold drags like a held left button; a quick tap latches it
+             down so one finger can drag on the pad, and the next tap lets go */
+          dDragEl.addEventListener('pointerdown',e=>{
+            e.preventDefault();e.stopPropagation();
+            if(dragLatched){dragRelease();dragPid=null;return}
+            try{dDragEl.setPointerCapture(e.pointerId)}catch(_){}
+            dragPid=e.pointerId;dragDownAt=Date.now();
+            dragPress();
+          });
+          dDragEl.addEventListener('pointerup',e=>{
+            if(e.pointerId!==dragPid) return;
+            dragPid=null;
+            if(Date.now()-dragDownAt>320) dragRelease();   /* held: momentary drag */
+          });
+          dDragEl.addEventListener('pointercancel',e=>{if(e.pointerId===dragPid){dragPid=null;dragRelease()}});
+          dDragEl.addEventListener('contextmenu',e=>e.preventDefault());
+
+          /* the tab and the drawer must survive a rotation or a resize */
+          addEventListener('resize',()=>{placeTab();dotPos()});
+          addEventListener('orientationchange',()=>setTimeout(()=>{placeTab();dotPos()},260));
+          {
+            const hideBtn=$('bHide'),showTab=tab;
+            const oldHide=hideBtn.onclick,oldShow=showTab.onclick;
+            hideBtn.onclick=()=>{if(oldHide)oldHide();setTimeout(placeTab,60)};
+            showTab.onclick=()=>{if(oldShow)oldShow();setTimeout(placeTab,60)};
+          }
+
+          /* what the drawer exposes to the page for the self-test and for the app */
+          window.__desk.pad={
+            pos:()=>({x:Math.round(vpx||0),y:Math.round(vpy||0)}),
+            fb:()=>fbNow(),
+            rect:()=>{const c=cv();return c?c.getBoundingClientRect():null},
+            client:()=>vpClient(),
+            move:(x,y)=>{vpx=x;vpy=y;vpReady();padMove();dotPos();return {x:vpx,y:vpy}},
+            click:b=>clickAt(b||0),
+            latched:()=>dragLatched,
+            open:()=>{drawerSet(true);return drawerOpen},
+            shut:()=>{drawerSet(false);return drawerOpen},
+            state:()=>({open:drawerOpen,padDown:padId!==null,latched:dragLatched,
+              drawer:{w:drawerEl.getBoundingClientRect().width,h:drawerEl.getBoundingClientRect().height,
+                scrollH:drawerEl.scrollHeight,clientH:drawerEl.clientHeight},
+              tab:{top:Math.round(dTab.getBoundingClientRect().top),h:Math.round(dTab.getBoundingClientRect().height)}}),
+            scroll:d=>wheelNotch(d)
+          };
+
+          placeTab();
+          dotPos();
+          try{if(localStorage.getItem('zddrawer')==='1')drawerSet(true)}catch(_){}
+
+          if(DBG){
+            dbgEl.classList.add('on');
+            setInterval(()=>{
+              const p=probe(),s=p.stat||{};
+              dbgEl.textContent='ctx '+p.state+'  rate '+p.rate+'\n'+
+                'rx '+p.rx+'  sched '+p.sched+'  drop '+p.dropped+'\n'+
+                'peakIn '+p.peakIn+'  peakOut '+p.peakOut+'\n'+
+                'ahead '+p.ahead+'s  ws '+p.ws+'\n'+
+                'srv frames '+((s.frames_sent===undefined)?'-':s.frames_sent)+'  peak '+(s.peak===undefined?'-':s.peak)+'\n'+
+                'sink '+(s.default_sink||'-')+'  zoom '+p.zoom.toFixed(2);
+            },500);
+          }
+
+          if(Q.get('pw')){pw.value=Q.get('pw');connect(Q.get('pw'));
+            setTimeout(()=>say('اضغط على الشاشة لتفعيل الصوت'),900)}
           </script>
           </body></html>
           HTMLEOF
           wc -c ~/webroot/index.html
-
       - name: Write audio bridge
         run: |
           cat > ~/audiosrv.py <<'PYAUDIO'
@@ -489,9 +1100,13 @@ jobs:
 
           Endpoints:
             /audio       websocket, binary frames of PCM
-            /audio-stat  small JSON health/counter blob
+            /audio-stat  JSON: capture counters, peak level of what was broadcast,
+                         the daemon's default sink, live sink-inputs and the scroll
+                         position reported by the desktop test page
+            /scrolllog   the desktop test page reports window.scrollY here
             *            proxied to websockify (static files + /websockify)
           """
+          import array
           import base64
           import hashlib
           import json
@@ -505,6 +1120,7 @@ jobs:
           import subprocess
           import threading
           import time
+          from urllib.parse import parse_qs
 
           WEBROOT = os.path.join(os.path.expanduser("~"), "webroot")
           LISTEN = int(os.environ.get("DESK_LISTEN_PORT", "8080"))
@@ -522,10 +1138,19 @@ jobs:
               "clients": 0,
               "capture_restarts": 0,
               "capture_ok": False,
+              "peak": 0.0,                  # peak of the last frame broadcast
+              "peak_max": 0.0,              # loudest sample since start
+              "frames_loud": 0,             # frames with peak > 0.01
+              "last_frame_at": 0,
+              "monitor": MONITOR,
               "started": int(time.time()),
+              "scroll": {"count": 0, "y": 0, "max": 0, "at": 0},
           }
           lock = threading.Lock()
           clients = set()
+
+          _diag = {}
+          _diag_at = 0.0
 
 
           class Client:
@@ -681,6 +1306,21 @@ jobs:
                       pass
 
 
+          def peak_of(data):
+              """Peak amplitude 0..1 of an s16le frame (C-speed max/min)."""
+              a = array.array("h")
+              try:
+                  a.frombytes(data)
+              except ValueError:
+                  return 0.0
+              if not a:
+                  return 0.0
+              lo = min(a)
+              hi = max(a)
+              m = hi if hi >= -lo else -lo
+              return m / 32768.0
+
+
           def capture_loop():
               while True:
                   proc = None
@@ -699,9 +1339,16 @@ jobs:
                           data = proc.stdout.read(FRAME_BYTES)
                           if not data or len(data) < FRAME_BYTES:
                               break
+                          pk = peak_of(data)
                           with lock:
                               stats["frames_captured"] += 1
                               stats["capture_ok"] = True
+                              stats["peak"] = round(pk, 4)
+                              stats["last_frame_at"] = int(time.time())
+                              if pk > stats["peak_max"]:
+                                  stats["peak_max"] = round(pk, 4)
+                              if pk > 0.01:
+                                  stats["frames_loud"] += 1
                           broadcast(data)
                   except Exception:
                       pass
@@ -714,6 +1361,43 @@ jobs:
                       except Exception:
                           pass
                   time.sleep(1.5)
+
+
+          # -------------------------------------------------------------------- diag
+          def sh(cmd, timeout=4):
+              try:
+                  return subprocess.run(cmd, shell=True, capture_output=True, text=True,
+                                        timeout=timeout).stdout.strip()
+              except Exception as exc:                     # noqa: BLE001
+                  return "ERR %s" % exc
+
+
+          def diag():
+              """What the desktop side looks like: which sink is default, what is playing
+              into what, and whether anything else grabbed the audio daemon."""
+              global _diag, _diag_at
+              now = time.time()
+              if _diag and now - _diag_at < 3:
+                  return _diag
+              env = dict(os.environ)
+              base = "XDG_RUNTIME_DIR=%s PULSE_SERVER=%s PULSE_SINK=desk " % (
+                  env.get("XDG_RUNTIME_DIR", ""), env.get("PULSE_SERVER", ""))
+              out = {
+                  "default_sink": sh(base + "pactl get-default-sink"),
+                  "sinks": sh(base + "pactl list short sinks"),
+                  "sources": sh(base + "pactl list short sources"),
+                  "sink_inputs": sh(base + "pactl list short sink-inputs"),
+                  "sink_inputs_full": sh(base + "pactl list sink-inputs | grep -E 'Sink:|application.name|Media.name' | head -20"),
+                  "pulse_procs": sh("pgrep -af 'pulseaudio|parec' | head -20"),
+                  "daemons": sh("pgrep -c -x pulseaudio || true"),
+                  "client_conf": sh("cat ~/.config/pulse/client.conf 2>/dev/null | head -20"),
+                  "sys_client_conf": sh("cat /etc/pulse/client.conf 2>/dev/null | grep -v '^#' | grep -v '^$' | head -20"),
+                  "monitor": MONITOR,
+                  "env": base,
+              }
+              _diag = out
+              _diag_at = now
+              return out
 
 
           # ------------------------------------------------------------------- proxy
@@ -744,11 +1428,30 @@ jobs:
                           return
 
 
-          def proxy(conn, head):
+          def proxy(conn, head, force_close=True):
               up = socket.create_connection(("127.0.0.1", BACKEND), timeout=10)
               up.settimeout(None)
               conn.sock.settimeout(None)
-              payload = head + b"\r\n\r\n" + conn.buf
+              if force_close:
+                  # Force a one-shot HTTP exchange. websockify would otherwise keep the
+                  # connection alive, splice() would hand it to the backend for good, and
+                  # the next request cloudflared reuses that connection for (a page
+                  # polling /audio-stat, for instance) would be answered by websockify
+                  # with a 404 instead of reaching this server.
+                  lines = head.split(b"\r\n")
+                  req = [lines[0]] if lines else [b"GET / HTTP/1.1"]
+                  for ln in lines[1:]:
+                      low = ln.lower()
+                      if (low.startswith(b"connection:") or low.startswith(b"keep-alive:")
+                              or low.startswith(b"proxy-connection:")):
+                          continue
+                      if ln.strip():
+                          req.append(ln)
+                  req.append(b"Connection: close")
+                  payload = b"\r\n".join(req) + b"\r\n\r\n" + conn.buf
+              else:
+                  # websocket upgrade: the Connection/Upgrade headers must arrive intact
+                  payload = head + b"\r\n\r\n" + conn.buf
               conn.buf = b""
               up.sendall(payload)
               splice(conn.sock, up)
@@ -780,6 +1483,14 @@ jobs:
                   return head
 
 
+          def send_json(sock, obj):
+              data = json.dumps(obj).encode()
+              sock.sendall(
+                  b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n"
+                  b"Cache-Control: no-store\r\nContent-Length: " +
+                  str(len(data)).encode() + b"\r\nConnection: close\r\n\r\n" + data)
+
+
           class Handler(socketserver.BaseRequestHandler):
               def handle(self):
                   conn = Conn(self.request)
@@ -791,25 +1502,44 @@ jobs:
                       first = head.split(b"\r\n", 1)[0].decode("latin-1")
                       parts = first.split(" ")
                       path = parts[1] if len(parts) > 1 else "/"
+                      if "://" in path:                       # absolute-form request line
+                          rest = path.split("://", 1)[1]
+                          path = ("/" + rest.split("/", 1)[1]) if "/" in rest else "/"
                       base = path.split("?")[0].rstrip("/") or "/"
+                      query = path.split("?", 1)[1] if "?" in path else ""
                       hdrs = parse_headers(head)
                       upgrade = hdrs.get("upgrade", "").lower() == "websocket"
                       if base == "/audio" and upgrade:
                           self.request.settimeout(None)
                           serve_audio(conn, head)
                           return
-                      if base in ("/audio-stat", "/audio/stat"):
+                      if base in ("/audio-stat", "/audio/stat", "/diag"):
                           with lock:
                               body = dict(stats)
+                              body["scroll"] = dict(stats["scroll"])
                           body["ok"] = True
-                          data = json.dumps(body).encode()
-                          self.request.sendall(
-                              b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n"
-                              b"Cache-Control: no-store\r\nContent-Length: " +
-                              str(len(data)).encode() + b"\r\nConnection: close\r\n\r\n" + data)
+                          body["diag"] = diag()
+                          send_json(self.request, body)
+                          return
+                      if base == "/scrolllog":
+                          qs = parse_qs(query)
+                          try:
+                              y = int(float(qs.get("y", ["0"])[0]))
+                          except ValueError:
+                              y = 0
+                          with lock:
+                              sc = stats["scroll"]
+                              sc["count"] += 1
+                              sc["y"] = y
+                              sc["at"] = int(time.time())
+                              if y > sc["max"]:
+                                  sc["max"] = y
+                          self.request.sendall(b"HTTP/1.1 204 No Content\r\n"
+                                               b"Access-Control-Allow-Origin: *\r\n"
+                                               b"Connection: close\r\n\r\n")
                           return
                       self.request.settimeout(None)
-                      proxy(conn, head)
+                      proxy(conn, head, force_close=not upgrade)
                   except Exception:
                       pass
                   finally:
@@ -838,7 +1568,6 @@ jobs:
           PYAUDIO
           python3 -c "import ast,sys;ast.parse(open('$HOME/audiosrv.py').read());print('audiosrv.py syntax ok')"
           wc -l ~/audiosrv.py
-
       - name: Write wallpaper
         run: |
           python3 - <<'WALL'
@@ -874,6 +1603,44 @@ jobs:
             grep -q 'PULSE_SERVER' "$f" 2>/dev/null || printf 'export XDG_RUNTIME_DIR=%s\nexport PULSE_SERVER=unix:%s/pulse/native\nexport PULSE_SINK=desk\n' \
               "$XDG_RUNTIME_DIR" "$XDG_RUNTIME_DIR" >> "$f"
           done
+          # A browser or terminal started by the xfce session (dock click, panel
+          # menu) does not always carry the shell's PULSE_* variables. Without a
+          # default-server those clients cannot find our daemon, autospawn a
+          # second one, and every sound they make is written into a sink nobody
+          # streams. Pin the server for every client of this user, system wide.
+          mkdir -p "$HOME/.config/pulse"
+          cat > "$HOME/.config/pulse/client.conf" <<'PCLIENT'
+          default-server = unix:/home/runner/.run/pulse/native
+          autospawn = no
+          daemon-binary = /bin/true
+          PCLIENT
+          printf 'default-server = unix:/home/runner/.run/pulse/native\nautospawn = no\ndaemon-binary = /bin/true\n' \
+            | sudo tee /etc/pulse/client.conf >/dev/null 2>&1 || true
+          cat > "$HOME/.xsessionrc" <<'XSESS'
+          export XDG_RUNTIME_DIR=/home/runner/.run
+          export PULSE_SERVER=unix:/home/runner/.run/pulse/native
+          export PULSE_SINK=desk
+          XSESS
+          cp "$HOME/.xsessionrc" "$HOME/.xprofile"
+          cat > "$HOME/sinkguard.sh" <<'SINKG'
+          #!/bin/bash
+          export XDG_RUNTIME_DIR=/home/runner/.run
+          export PULSE_SERVER=unix:/home/runner/.run/pulse/native
+          while true; do
+            if pactl info >/dev/null 2>&1; then
+              pactl set-default-sink desk >/dev/null 2>&1
+              idx=$(pactl list short sinks 2>/dev/null | awk '$2=="desk"{print $1; exit}')
+              if [ -n "$idx" ]; then
+                pactl list short sink-inputs 2>/dev/null | awk -v d="$idx" '$2!=d{print $1}' |
+                while read -r id; do
+                  [ -n "$id" ] && pactl move-sink-input "$id" desk >/dev/null 2>&1
+                done
+              fi
+            fi
+            sleep 5
+          done
+          SINKG
+          chmod +x "$HOME/sinkguard.sh"
           PASS=$(openssl rand -base64 9 | tr -d '/+=' | head -c 10)
           echo "VNCPASS=$PASS" >> $GITHUB_ENV
           mkdir -p ~/.vnc
@@ -965,13 +1732,21 @@ jobs:
           mkdir -p ~/.config/plank/dock1/launchers
           nohup plank > plank.log 2>&1 &
           sleep 2
-          nohup x11vnc -display :1 -rfbauth ~/.vnc/passwd -forever -shared -noxdamage -rfbport 5900 > vnc.log 2>&1 &
+          # -xrandr lets the browser tell the server the screen size (SetDesktopSize),
+          # so the desktop fills the phone viewport instead of sitting in a letterbox
+          nohup x11vnc -display :1 -rfbauth ~/.vnc/passwd -forever -shared -noxdamage -xrandr -rfbport 5900 > vnc.log 2>&1 &
           sleep 3
+          if ! pgrep -x x11vnc >/dev/null; then
+            echo "x11vnc died with -xrandr, starting it without" >> vnc.log
+            nohup x11vnc -display :1 -rfbauth ~/.vnc/passwd -forever -shared -noxdamage -rfbport 5900 > vnc2.log 2>&1 &
+            sleep 3
+          fi
           nohup websockify --web "$HOME/webroot" 127.0.0.1:5901 localhost:5900 > ws.log 2>&1 &
           sleep 3
           # :8080 is the audio bridge; it proxies everything except /audio to websockify
           nohup python3 "$HOME/audiosrv.py" > audio.log 2>&1 &
           sleep 3
+          nohup "$HOME/sinkguard.sh" > sinkguard.log 2>&1 &
           curl -s http://127.0.0.1:8080/audio-stat || true
           echo
           { google-chrome --version 2>&1; code --version 2>&1 | head -1; xfce4-terminal --version 2>&1 | head -1; } > ~/webroot/apps.txt || true
@@ -1005,19 +1780,25 @@ jobs:
               sleep 2
             done
             [ -n "$URL" ] && break
-            echo "tunnel attempt $attempt failed"; tail -3 tunnel.log || true
+            echo "tunnel attempt $attempt did not open"
             sleep 15
           done
-          if [ -z "$URL" ]; then echo "no url"; cat tunnel.log; exit 1; fi
+          if [ -z "$URL" ]; then echo "tunnel did not open"; exit 1; fi
+          # This repository is public, so every line this job prints is public too: the
+          # link and the password go into desk.txt and nowhere else. Never echo, cat or
+          # tail the tunnel log here.
           printf "URL=%s\nPASS=%s\nLINK=%s/?pw=%s\n" "$URL" "$VNCPASS" "$URL" "$VNCPASS" > desk.txt
-          cat desk.txt
+          echo "desk.txt written"
 
-      - name: Self-test (audio + zoom)
+      - name: Self-test (audio + scroll + zoom)
         if: ${{ inputs.selftest }}
         run: |
           set -x
           export DISPLAY=:1
-          # 440 Hz tone: a plain desktop app playing into the sink
+          export XDG_RUNTIME_DIR=$HOME/.run
+          export PULSE_SERVER=unix:$HOME/.run/pulse/native
+          export PULSE_SINK=desk
+          # 440 Hz from a plain desktop player writing into the null sink
           python3 - <<'WAV'
           import math, struct, wave
           def make(path, freq, secs=4):
@@ -1031,40 +1812,69 @@ jobs:
               w.writeframes(bytes(buf)); w.close()
               print('wrote', path, len(buf))
           make('/home/runner/tone.wav', 440.0)
-          make('/home/runner/webroot/tone660.wav', 660.0)
           WAV
-          # 660 Hz tone in a page, so audio from Chrome is distinguishable from the desktop app
-          cat > /home/runner/webroot/audiotest.html <<'AUD'
-          <!doctype html><meta charset="utf-8"><title>audio test</title>
-          <body style="background:#0b1a14;color:#00ffa3;font:20px system-ui;padding:24px">
-          <audio id="a" src="tone660.wav" autoplay loop></audio>
-          <p id="s">starting…</p>
-          <script>const a=document.getElementById('a');
-          a.play().then(()=>{document.getElementById('s').textContent='playing 660Hz'})
-                   .catch(e=>{document.getElementById('s').textContent='blocked: '+e});</script>
-          AUD
-          nohup google-chrome --no-first-run --no-default-browser-check --disable-dev-shm-usage \
+          # A long page inside the desktop's own browser: 400 rows, its scrollY
+          # on screen, and every scroll reported to the bridge so movement is
+          # measurable from outside. It also plays a 660 Hz WebAudio tone, so
+          # Chrome's output can be told apart from the desktop player's.
+          cat > /home/runner/webroot/long.html <<'LONG'
+          <!doctype html><meta charset="utf-8"><title>scroll test</title>
+          <style>
+          body{margin:0;background:#0b1a14;color:#c8ffe8;font:18px/1.55 system-ui}
+          #h{position:fixed;inset:0 0 auto 0;background:#00ffa3;color:#03150d;font:900 24px system-ui;padding:10px 16px;z-index:2}
+          #h b{font-size:34px}#h span{font-size:16px;font-weight:700}
+          .r{padding:13px 18px;border-bottom:1px solid #1c3a2e}
+          .r b{color:#00ffa3;margin-inline-end:14px}
+          </style>
+          <div id="h">scrollY = <b id="y">0</b> <span>/ <span id="m">0</span></span> &nbsp;&nbsp; <span id="t">660Hz on</span></div>
+          <div id="rows"></div>
+          <script>
+          let h='';
+          for(let i=1;i<=400;i++)h+='<div class="r"><b>'+String(i).padStart(3,'0')+'</b>long page row '+i+' — scroll test</div>';
+          document.getElementById('rows').innerHTML=h;
+          const yEl=document.getElementById('y');
+          document.getElementById('m').textContent=Math.max(0,document.body.scrollHeight-innerHeight);
+          let last=0;
+          function report(){
+            const y=Math.round(window.scrollY);
+            yEl.textContent=y;
+            const now=Date.now();
+            if(now-last>120){last=now;fetch('/scrolllog?y='+y,{cache:'no-store'}).catch(()=>{})}
+          }
+          addEventListener('scroll',report,{passive:true});
+          report();
+          try{
+            const ac=new (window.AudioContext||window.webkitAudioContext)();
+            const o=ac.createOscillator(), g=ac.createGain();
+            o.frequency.value=660; g.gain.value=0.06;
+            o.connect(g); g.connect(ac.destination); o.start();
+            setTimeout(()=>{try{o.stop()}catch(e){};document.getElementById('t').textContent='660Hz off'},900000);
+          }catch(e){document.getElementById('t').textContent='audio err '+e}
+          </script>
+          LONG
+          # Chrome on purpose WITHOUT the pulse variables: that is what a browser
+          # started from the desktop session looks like, and it used to write its
+          # sound into a second daemon's sink.
+          nohup env -u PULSE_SERVER -u PULSE_SINK -u PULSE_RUNTIME_PATH -u XDG_RUNTIME_DIR \
+            google-chrome --no-first-run --no-default-browser-check --disable-dev-shm-usage \
             --autoplay-policy=no-user-gesture-required --user-data-dir=$HOME/.chrome-audiotest \
-            --start-fullscreen http://127.0.0.1:8080/audiotest.html > chrome-audio.log 2>&1 &
-          # keep both sources playing for 15 minutes so the path can be checked from outside
-          nohup bash -c 'for i in $(seq 1 220); do paplay /home/runner/tone.wav; done' > tone.log 2>&1 &
+            --start-fullscreen http://127.0.0.1:8080/long.html > chrome-audio.log 2>&1 &
+          nohup timeout 900 bash -c 'while true; do paplay /home/runner/tone.wav; done' > tone.log 2>&1 &
           # a window that prints where clicks land: proves zoomed pointer accuracy
           nohup bash -c 'xev -geometry 700x500+600+300 2>&1 | grep --line-buffered ButtonPress > /home/runner/xev.log' > /dev/null 2>&1 &
           nohup bash -c 'while true; do cp /home/runner/xev.log /home/runner/webroot/xev.txt 2>/dev/null; sleep 3; done' > /dev/null 2>&1 &
-          sleep 8
+          sleep 10
           now=$(date +%s)
           printf '{"tone_start":%s,"tone_end":%s,"monitor":"desk.monitor","run":"%s"}\n' \
-            "$now" "$((now + 880))" "$GITHUB_RUN_ID" > /home/runner/webroot/selftest.json
+            "$now" "$((now + 900))" "$GITHUB_RUN_ID" > /home/runner/webroot/selftest.json
           cat /home/runner/webroot/selftest.json
           pactl list short sink-inputs | tee /home/runner/webroot/sink-inputs.txt
-          # what the viewer page carries
           page=$(curl -s http://127.0.0.1:8080/)
-          for id in stage bZin bZout bFit bPan bSnd; do
+          for id in stage bZin bZout bFit bPan bSnd bUp bDn aunlock; do
             if echo "$page" | grep -q "id=\"$id\""; then echo "control $id OK"; else echo "control $id MISSING"; fi
           done | tee /home/runner/webroot/selftest.txt
-          # and 6 s of frames off the audio channel, measured locally
           python3 - >> /home/runner/webroot/selftest.txt 2>&1 <<'WSCHK'
-          import base64, math, os, socket, struct, time
+          import base64, json, math, os, socket, struct, time, urllib.request
           key = base64.b64encode(os.urandom(16)).decode()
           s = socket.create_connection(("127.0.0.1", 8080), timeout=10)
           s.sendall(("GET /audio HTTP/1.1\r\nHost: 127.0.0.1\r\nUpgrade: websocket\r\n"
@@ -1091,24 +1901,47 @@ jobs:
           el = time.time() - t0
           n = len(pcm) // 2
           vals = struct.unpack("<%dh" % n, bytes(pcm[:n * 2]))[0::2]
-          rms = math.sqrt(sum(v * v for v in vals) / max(1, len(vals))) / 32768.0
+          pk = max(abs(v) for v in vals) / 32768.0 if vals else 0.0
+          rms = (sum(v * v for v in vals) / max(1, len(vals))) ** 0.5 / 32768.0
           def tone(freq, rate=48000):
               w = 2 * math.pi * freq / rate; c = 2 * math.cos(w); s1 = s2 = 0.0
               for v in vals[:48000]:
                   s0 = v / 32768.0 + c * s1 - s2; s2, s1 = s1, s0
               return math.sqrt(abs(s1 * s1 + s2 * s2 - c * s1 * s2)) / max(1, min(len(vals), 48000))
           print("audio frames=%d in %.2fs (%.1f/s) bytes=%d" % (frames, el, frames / el, len(pcm)))
-          print("audio rms=%.4f peak=%.4f" % (rms, max(abs(v) for v in vals) / 32768.0))
-          print("tone 440Hz=%.5f 660Hz=%.5f" % (tone(440.0), tone(660.0)))
+          print("audio peak=%.4f rms=%.4f  tone440=%.5f tone660=%.5f" % (pk, rms, tone(440.0), tone(660.0)))
+          st = json.loads(urllib.request.urlopen("http://127.0.0.1:8080/audio-stat", timeout=5).read())
+          print("bridge peak=%s peak_max=%s frames_loud=%s" % (st.get("peak"), st.get("peak_max"), st.get("frames_loud")))
+          d = st.get("diag", {})
+          print("default_sink=%r daemons=%r" % (d.get("default_sink"), d.get("daemons")))
+          print("sink_inputs=%r" % (d.get("sink_inputs"),))
+          print("pulse_procs=%r" % (d.get("pulse_procs"),))
           WSCHK
+          # leave the desktop clean for the user: the test page, its tone and the
+          # test browser all go away by themselves
+          nohup bash -c 'sleep 960; pkill -f "[.]chrome-audiotest" || true; pkill -x xev || true; rm -f /home/runner/webroot/long.html' > cleanup.log 2>&1 &
           cat /home/runner/webroot/selftest.txt
-
+      - name: Collect diagnostics
+        if: always()
+        run: |
+          curl -s http://127.0.0.1:8080/audio-stat > diag.txt || true
+          cp /home/runner/webroot/selftest.txt selftest.txt 2>/dev/null || true
+          wc -c diag.txt selftest.txt 2>/dev/null || true
       - name: Publish
         uses: actions/upload-artifact@v4
         with:
           name: desk17
           path: desk.txt
           retention-days: 1
+      - name: Publish diagnostics
+        uses: actions/upload-artifact@v4
+        with:
+          name: desk17-diag
+          path: |
+            diag.txt
+            selftest.txt
+          retention-days: 1
+          if-no-files-found: ignore
 
       - name: Keep alive
         run: |
@@ -1117,8 +1950,10 @@ jobs:
           echo "keep-alive for $mins minutes"
           for i in $(seq 1 $mins); do
             sleep 60
+            pactl set-default-sink desk >/dev/null 2>&1 || true
+            if ! pgrep -f sinkguard >/dev/null; then nohup "$HOME/sinkguard.sh" > sinkguard.log 2>&1 & sleep 1; fi
             if ! pgrep -x Xvfb >/dev/null; then nohup Xvfb :1 -screen 0 1920x1080x24 -ac +extension GLX +render -noreset > xvfb.log 2>&1 & sleep 3; fi
-            if ! pgrep -x x11vnc >/dev/null; then nohup x11vnc -display :1 -rfbauth ~/.vnc/passwd -forever -shared -noxdamage -rfbport 5900 > vnc.log 2>&1 & sleep 2; fi
+            if ! pgrep -x x11vnc >/dev/null; then nohup x11vnc -display :1 -rfbauth ~/.vnc/passwd -forever -shared -noxdamage -xrandr -rfbport 5900 > vnc.log 2>&1 & sleep 2; fi
             if ! pgrep -f websockify >/dev/null; then nohup websockify --web "$HOME/webroot" 127.0.0.1:5901 localhost:5900 > ws.log 2>&1 & sleep 2; fi
             if ! pgrep -f audiosrv >/dev/null; then nohup python3 "$HOME/audiosrv.py" > audio.log 2>&1 & sleep 2; fi
             if ! pactl info >/dev/null 2>&1; then
