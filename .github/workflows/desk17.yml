@@ -1,5 +1,5 @@
 name: zr-desk17
-# zdesk-workflow-version: 6
+# zdesk-workflow-version: 26
 # Bundled with ZD-DESK. Session hard cap: 5 hours (300 minutes).
 
 on:
@@ -14,16 +14,38 @@ on:
         required: false
         default: false
         type: boolean
+      relay:
+        description: deploy or update the stable-link relay worker
+        required: false
+        default: false
+        type: boolean
+      name:
+        description: this device's relay name (its path on the relay host)
+        required: false
+        default: "zddesk"
+      pass:
+        description: this device's session password
+        required: false
+        default: ""
 
 concurrency:
   # Per-run group so several sessions can run at once without cancelling each other.
-  group: zr-desk17-${{ github.run_id }}
+  group: zr-desk17-${{ inputs.name || 'zddesk' }}-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
   desk:
     runs-on: ubuntu-latest
     timeout-minutes: 300
+    permissions:
+      contents: write
+      pages: write
+    env:
+      RELAY_PASSWORD: ${{ secrets.RELAY_PASSWORD }}
+      DEV_NAME: ${{ inputs.name }}
+      DEV_PASS: ${{ inputs.pass }}
+      # The relay agent, base64 so it can live inside this file without breaking its layout.
+      AGENT_B64: "IyEvdXNyL2Jpbi9lbnYgbm9kZQovKioKICogU2NyZWVuTGluayByZWxheSBhZ2VudCBmb3IgWkQtREVTSy4KICoKICogRGlhbHMgT1VUIHRvIHRoZSByZWxheSBhbmQgaG9sZHMgb25lIFdlYlNvY2tldCwgc28gdGhlIGJyb3dzZXIncyBhZGRyZXNzIGlzIHRoZSByZWxheSdzIG93bgogKiBkb21haW4gYW5kIG5ldmVyIGNoYW5nZXMgd2l0aCB0aGUgc2Vzc2lvbi4gRXZlcnkgYnJvd3NlciByZXF1ZXN0IGFycml2ZXMgZG93biB0aGF0IHNvY2tldCBhbmQKICogaXMgZm9yd2FyZGVkIHRvIHRoZSBsb2NhbCBkZXNrdG9wIHNlcnZlciwgSFRUUCBhbmQgV2ViU29ja2V0IGFsaWtlLgogKgogKiBQcm90b2NvbDogdG9vbHMvcmVsYXkvUFJPVE9DT0wubWQgKHYxKS4KICoKICogRW52OgogKiAgIFJFTEFZX1VSTCAgICAgd3NzOi8vPGhvc3Q+LzxuYW1lPiAgIChhZ2VudCBiYXNlLCAvYWdlbnQgaXMgYXBwZW5kZWQpCiAqICAgUkVMQVlfVE9LRU4gICBiZWFyZXIgdG9rZW4gICAgICAgICAgKHJlcG8gc2VjcmV0OyBuZXZlciBsb2dnZWQpCiAqICAgTE9DQUxfUE9SVCAgICBsb2NhbCBkZXNrdG9wIHNlcnZlciAgKGRlZmF1bHQgODA4MCkKICoKICogTm90aGluZyBoZXJlIHByaW50cyB0aGUgdG9rZW4gb3IgdGhlIHB1YmxpYyBsaW5rOiBhIHB1YmxpYyByZXBvJ3Mgd29ya2Zsb3cgbG9nIGlzIHB1YmxpYy4KICovCid1c2Ugc3RyaWN0JzsKCmNvbnN0IGh0dHAgPSByZXF1aXJlKCdodHRwJyk7CmNvbnN0IFdlYlNvY2tldCA9IHJlcXVpcmUoJ3dzJyk7Cgpjb25zdCBSRUxBWV9VUkwgPSAocHJvY2Vzcy5lbnYuUkVMQVlfVVJMIHx8ICcnKS5yZXBsYWNlKC9cLyskLywgJycpOwpjb25zdCBUT0tFTiA9IHByb2Nlc3MuZW52LlJFTEFZX1RPS0VOIHx8ICcnOwpjb25zdCBMT0NBTF9QT1JUID0gTnVtYmVyKHByb2Nlc3MuZW52LkxPQ0FMX1BPUlQgfHwgODA4MCk7CmNvbnN0IExPQ0FMX0hPU1QgPSBwcm9jZXNzLmVudi5MT0NBTF9IT1NUIHx8ICcxMjcuMC4wLjEnOwpjb25zdCBOQU1FID0gcHJvY2Vzcy5lbnYuUkVMQVlfTkFNRSB8fCAnemRkZXNrJzsKY29uc3QgREVWSUNFID0gcHJvY2Vzcy5lbnYuREVWSUNFX05BTUUgfHwgJ1pELURFU0snOwoKaWYgKCFSRUxBWV9VUkwgfHwgIVRPS0VOKSB7CiAgY29uc29sZS5lcnJvcignYWdlbnQ6IFJFTEFZX1VSTCBhbmQgUkVMQVlfVE9LRU4gYXJlIHJlcXVpcmVkJyk7CiAgcHJvY2Vzcy5leGl0KDIpOwp9Cgpjb25zdCBBR0VOVF9VUkwgPSBSRUxBWV9VUkwgKyAnL2FnZW50P3Rva2VuPScgKyBlbmNvZGVVUklDb21wb25lbnQoVE9LRU4pOwoKbGV0IHdzID0gbnVsbDsKbGV0IGJhY2tvZmYgPSAyMDAwOwpsZXQgc3RvcHBlZCA9IGZhbHNlOwpsZXQgcGluZ1RpbWVyID0gbnVsbDsKY29uc3QgaW5mbGlnaHQgPSBuZXcgTWFwKCk7CmxldCBiaW5hcnlUYXJnZXQgPSBudWxsOwoKY29uc3QgbG9nID0gKC4uLmEpID0+IGNvbnNvbGUubG9nKG5ldyBEYXRlKCkudG9JU09TdHJpbmcoKS5zbGljZSgxMSwgMTkpLCAuLi5hKTsKY29uc3Qgc2VuZEpzb24gPSAobykgPT4geyBpZiAod3MgJiYgd3MucmVhZHlTdGF0ZSA9PT0gV2ViU29ja2V0Lk9QRU4pIHdzLnNlbmQoSlNPTi5zdHJpbmdpZnkobykpOyB9Owpjb25zdCBzZW5kQmluYXJ5ID0gKGIpID0+IHsgaWYgKHdzICYmIHdzLnJlYWR5U3RhdGUgPT09IFdlYlNvY2tldC5PUEVOKSB3cy5zZW5kKGIsIHsgYmluYXJ5OiB0cnVlIH0pOyB9OwoKLy8gVGhlIHJlbGF5J3Mgb25BZ2VudEJpbmFyeSBnaXZlcyBhIGJpbmFyeSBmcmFtZSB0byB3aGljaGV2ZXIgcmVxdWVzdCBpcyBmaXJzdCBpbiBpdHMgcGVuZGluZwovLyBtYXAsIHNvIGV4YWN0bHkgb25lIGJvZHkgbWF5IGJlIGluIGZsaWdodCBvbiB0aGlzIHNvY2tldCBhdCBhIHRpbWUuIEV2ZXJ5IGJpbmFyeSBmcmFtZSBnb2VzCi8vIG91dCB1bmRlciB0aGlzIGxvY2ssIGFuZCBhIHdob2xlIHJlc3BvbnNlIGlzIGVtaXR0ZWQgaW5zaWRlIG9uZSB0dXJuIG9mIGl0LgpsZXQgYmluTG9jayA9IFByb21pc2UucmVzb2x2ZSgpOwpmdW5jdGlvbiB3aXRoQmluTG9jayhmbikgewogIGNvbnN0IHAgPSBiaW5Mb2NrLnRoZW4oZm4pOwogIGJpbkxvY2sgPSBwLnRoZW4oKCkgPT4ge30sICgpID0+IHt9KTsKICByZXR1cm4gcDsKfQoKZnVuY3Rpb24gcGFyc2VIZWFkZXJzKGZsYXQpIHsKICBjb25zdCBvdXQgPSB7fTsKICBmb3IgKGNvbnN0IGxpbmUgb2YgU3RyaW5nKGZsYXQgfHwgJycpLnNwbGl0KCdcbicpKSB7CiAgICBjb25zdCBpID0gbGluZS5pbmRleE9mKCc6Jyk7CiAgICBpZiAoaSA8PSAwKSBjb250aW51ZTsKICAgIGNvbnN0IGsgPSBsaW5lLnNsaWNlKDAsIGkpLnRyaW0oKS50b0xvd2VyQ2FzZSgpOwogICAgY29uc3QgdiA9IGxpbmUuc2xpY2UoaSArIDEpLnRyaW0oKTsKICAgIGlmIChrKSBvdXRba10gPSB2OwogIH0KICByZXR1cm4gb3V0Owp9Cgpjb25zdCBSRVRSWV9NUyA9IDE1MDsKY29uc3QgUkVUUllfVFJJRVMgPSAyOyAgICAgICAgICAvLyB0d28gZXh0cmEgYXR0ZW1wdHMgYmVmb3JlIGdpdmluZyB1cApjb25zdCBSRVRSWV9NQVhfQk9EWSA9IDggPDwgMjA7IC8vIGJvZGllcyBiaWdnZXIgdGhhbiB0aGlzIGFyZSBub3QgYnVmZmVyZWQsIHNvIHRoZXkgYXJlIG5vdCByZXRyaWVkCgovKioKICogQSBzaW5nbGUgZHJvcHBlZCBsb2NhbCBjb25uZWN0aW9uIHVzZWQgdG8gYW5zd2VyIDUwMiBzdHJhaWdodCBhd2F5LiBub1ZOQyBsb2FkcyB+NDQgbW9kdWxlcyBpbiBhCiAqIGJ1cnN0IGFuZCBvbmUgNTAyIGtpbGxzIHRoZSB3aG9sZSB2aWV3ZXIsIHNvIGEgZmFpbGVkIGxvY2FsIHJlcXVlc3QgaXMgcmV0cmllZCB0d2ljZSwgMTUwIG1zCiAqIGFwYXJ0LCBiZWZvcmUgdGhlIHNlc3Npb24gaXMgdG9sZCBpdCBmYWlsZWQuCiAqLwpmdW5jdGlvbiBoYW5kbGVSZXF1ZXN0KG1zZywgYXR0ZW1wdCkgewogIGNvbnN0IGlkID0gbXNnLmlkOwogIGNvbnN0IHRyaWVzID0gYXR0ZW1wdCB8fCAwOwogIGNvbnN0IGhlYWRlcnMgPSBwYXJzZUhlYWRlcnMobXNnLmhkcnMpOwogIGRlbGV0ZSBoZWFkZXJzLmhvc3Q7CiAgZGVsZXRlIGhlYWRlcnNbJ2NvbnRlbnQtbGVuZ3RoJ107CiAgZGVsZXRlIGhlYWRlcnMuY29ubmVjdGlvbjsKICBkZWxldGUgaGVhZGVyc1sncHJveHktY29ubmVjdGlvbiddOwogIGRlbGV0ZSBoZWFkZXJzWydhY2NlcHQtZW5jb2RpbmcnXTsKCiAgY29uc3QgZW50cnkgPSBpbmZsaWdodC5nZXQoaWQpIHx8IHsKICAgIGtpbmQ6ICdodHRwJywKICAgIGJvZHlFeHBlY3RlZDogTnVtYmVyKG1zZy5ib2R5TGVuIHx8IDApLAogICAgYm9keVNlZW46IDAsCiAgICByZXE6IG51bGwsCiAgICBib2R5OiBbXSwKICAgIGJ1ZmZlcmVkOiAwLAogICAgcmVwbGF5OiBmYWxzZSwKICB9OwogIGluZmxpZ2h0LnNldChpZCwgZW50cnkpOwoKICAvLyBBIHJldHJ5IHJlcGxheXMgdGhlIGJvZHkgd2UgYWxyZWFkeSBidWZmZXJlZCBpbnN0ZWFkIG9mIHdhaXRpbmcgZm9yIGZyYW1lcyBhZ2Fpbi4KICBpZiAodHJpZXMgPiAwICYmIGVudHJ5LmJ1ZmZlcmVkID4gMCkgewogICAgZW50cnkucmVwbGF5ID0gdHJ1ZTsKICAgIGhlYWRlcnNbJ2NvbnRlbnQtbGVuZ3RoJ10gPSBTdHJpbmcoZW50cnkuYnVmZmVyZWQpOwogIH0KCiAgY29uc3QgcmVxID0gaHR0cC5yZXF1ZXN0KAogICAgeyBob3N0OiBMT0NBTF9IT1NULCBwb3J0OiBMT0NBTF9QT1JULCBtZXRob2Q6IG1zZy5tZXRob2QgfHwgJ0dFVCcsIHBhdGg6IG1zZy5wYXRoIHx8ICcvJywgaGVhZGVycyB9LAogICAgKHJlcykgPT4gewogICAgICBjb25zdCBvdXQgPSB7fTsKICAgICAgZm9yIChjb25zdCBbaywgdl0gb2YgT2JqZWN0LmVudHJpZXMocmVzLmhlYWRlcnMpKSB7CiAgICAgICAgaWYgKHYgPT09IHVuZGVmaW5lZCkgY29udGludWU7CiAgICAgICAgaWYgKGsgPT09ICd0cmFuc2Zlci1lbmNvZGluZycgfHwgayA9PT0gJ2Nvbm5lY3Rpb24nIHx8IGsgPT09ICdjb250ZW50LWxlbmd0aCcpIGNvbnRpbnVlOwogICAgICAgIG91dFtrXSA9IEFycmF5LmlzQXJyYXkodikgPyB2LmpvaW4oJywgJykgOiBTdHJpbmcodik7CiAgICAgIH0KICAgICAgZW50cnkucmVzU3RhcnRlZCA9IHRydWU7CiAgICAgIGNvbnN0IHBhcnRzID0gW107CiAgICAgIHJlcy5vbignZGF0YScsIChjaHVuaykgPT4gcGFydHMucHVzaChjaHVuaykpOwogICAgICByZXMub24oJ2VuZCcsICgpID0+IHsKICAgICAgICBjb25zdCBib2R5ID0gcGFydHMubGVuZ3RoID09PSAxID8gcGFydHNbMF0gOiBCdWZmZXIuY29uY2F0KHBhcnRzKTsKICAgICAgICB3aXRoQmluTG9jaygoKSA9PiB7CiAgICAgICAgICBzZW5kSnNvbih7IHQ6ICdyZXMnLCBpZCwgc3RhdHVzOiByZXMuc3RhdHVzQ29kZSB8fCAyMDAsIGhlYWRlcnM6IG91dCB9KTsKICAgICAgICAgIGlmIChib2R5Lmxlbmd0aCkgewogICAgICAgICAgICBzZW5kSnNvbih7IHQ6ICdyZXMuY2h1bmsnLCBpZCwgbGVuOiBib2R5Lmxlbmd0aCB9KTsKICAgICAgICAgICAgc2VuZEJpbmFyeShib2R5KTsKICAgICAgICAgIH0KICAgICAgICAgIHNlbmRKc29uKHsgdDogJ3Jlcy5lbmQnLCBpZCB9KTsKICAgICAgICB9KS50aGVuKCgpID0+IGluZmxpZ2h0LmRlbGV0ZShpZCksICgpID0+IGluZmxpZ2h0LmRlbGV0ZShpZCkpOwogICAgICB9KTsKICAgICAgcmVzLm9uKCdlcnJvcicsICgpID0+IHsgc2VuZEpzb24oeyB0OiAncmVzLmVuZCcsIGlkIH0pOyBpbmZsaWdodC5kZWxldGUoaWQpOyB9KTsKICAgIH0KICApOwogIGVudHJ5LnJlcSA9IHJlcTsKICByZXEub24oJ2Vycm9yJywgKCkgPT4gewogICAgaWYgKCFlbnRyeS5yZXNTdGFydGVkICYmIHRyaWVzIDwgUkVUUllfVFJJRVMgJiYgKGVudHJ5LmJ1ZmZlcmVkID4gMCB8fCBlbnRyeS5ib2R5RXhwZWN0ZWQgPT09IDApKSB7CiAgICAgIHNldFRpbWVvdXQoKCkgPT4gaGFuZGxlUmVxdWVzdChtc2csIHRyaWVzICsgMSksIFJFVFJZX01TICogKHRyaWVzICsgMSkpOwogICAgICByZXR1cm47CiAgICB9CiAgICBzZW5kSnNvbih7IHQ6ICdyZXMnLCBpZCwgc3RhdHVzOiA1MDIsIGhlYWRlcnM6IHsgJ2NvbnRlbnQtdHlwZSc6ICd0ZXh0L3BsYWluJyB9IH0pOwogICAgc2VuZEpzb24oeyB0OiAncmVzLmVuZCcsIGlkIH0pOwogICAgaW5mbGlnaHQuZGVsZXRlKGlkKTsKICB9KTsKICBpZiAoZW50cnkuYm9keUV4cGVjdGVkID09PSAwKSB7CiAgICByZXEuZW5kKCk7CiAgfSBlbHNlIGlmIChlbnRyeS5yZXBsYXkpIHsKICAgIHJlcS5lbmQoQnVmZmVyLmNvbmNhdChlbnRyeS5ib2R5KSk7CiAgfQp9CgpmdW5jdGlvbiBoYW5kbGVSZXF1ZXN0Qm9keShtc2cpIHsKICBjb25zdCBlbnRyeSA9IGluZmxpZ2h0LmdldChtc2cuaWQpOwogIGlmICghZW50cnkgfHwgZW50cnkua2luZCAhPT0gJ2h0dHAnIHx8ICFlbnRyeS5yZXEpIHJldHVybjsKICBjb25zdCBsZW4gPSBOdW1iZXIobXNnLmxlbiB8fCAwKTsKICBpZiAobGVuID09PSAwKSB7IGVudHJ5LnJlcS5lbmQoKTsgYmluYXJ5VGFyZ2V0ID0gbnVsbDsgcmV0dXJuOyB9CiAgYmluYXJ5VGFyZ2V0ID0geyBraW5kOiAncmVxLWJvZHknLCBpZDogbXNnLmlkIH07Cn0KCmZ1bmN0aW9uIGhhbmRsZVdzT3Blbihtc2csIGF0dGVtcHQpIHsKICBjb25zdCBpZCA9IG1zZy5pZDsKICBjb25zdCB0cmllcyA9IGF0dGVtcHQgfHwgMDsKICBjb25zdCBoZWFkZXJzID0gcGFyc2VIZWFkZXJzKG1zZy5oZHJzKTsKICBjb25zdCBvcHRzID0geyBwZXJNZXNzYWdlRGVmbGF0ZTogZmFsc2UsIGhlYWRlcnM6IHt9IH07CiAgaWYgKGhlYWRlcnMub3JpZ2luKSBvcHRzLmhlYWRlcnMub3JpZ2luID0gaGVhZGVycy5vcmlnaW47CiAgaWYgKGhlYWRlcnMuY29va2llKSBvcHRzLmhlYWRlcnMuY29va2llID0gaGVhZGVycy5jb29raWU7CgogIGNvbnN0IHNvY2sgPSBuZXcgV2ViU29ja2V0KCd3czovLycgKyBMT0NBTF9IT1NUICsgJzonICsgTE9DQUxfUE9SVCArIChtc2cucGF0aCB8fCAnLycpLCBvcHRzKTsKICBjb25zdCBlbnRyeSA9IHsga2luZDogJ3dzJywgc29jaywgcmVhZHk6IGZhbHNlIH07CiAgaW5mbGlnaHQuc2V0KGlkLCBlbnRyeSk7CgogIHNvY2sub24oJ29wZW4nLCAoKSA9PiB7IGVudHJ5LnJlYWR5ID0gdHJ1ZTsgc2VuZEpzb24oeyB0OiAnd3Mub2snLCBpZCB9KTsgfSk7CiAgc29jay5vbignbWVzc2FnZScsIChkYXRhLCBpc0JpbmFyeSkgPT4gewogICAgaWYgKGlzQmluYXJ5KSB7CiAgICAgIHdpdGhCaW5Mb2NrKCgpID0+IHsgc2VuZEpzb24oeyB0OiAnd3MuYmluJywgaWQsIGxlbjogZGF0YS5sZW5ndGggfSk7IHNlbmRCaW5hcnkoZGF0YSk7IH0pOwogICAgfQogICAgZWxzZSBzZW5kSnNvbih7IHQ6ICd3cy50eHQnLCBpZCwgZGF0YTogZGF0YS50b1N0cmluZygpIH0pOwogIH0pOwogIHNvY2sub24oJ2Nsb3NlJywgKGNvZGUpID0+IHsgc2VuZEpzb24oeyB0OiAnd3MuY2xvc2UnLCBpZCwgY29kZTogY29kZSB8fCAxMDAwIH0pOyBpbmZsaWdodC5kZWxldGUoaWQpOyB9KTsKICBzb2NrLm9uKCdlcnJvcicsICgpID0+IHsKICAgIGlmICghZW50cnkucmVhZHkpIHsKICAgICAgaWYgKHRyaWVzIDwgUkVUUllfVFJJRVMpIHsKICAgICAgICBpbmZsaWdodC5kZWxldGUoaWQpOwogICAgICAgIHNldFRpbWVvdXQoKCkgPT4gaGFuZGxlV3NPcGVuKG1zZywgdHJpZXMgKyAxKSwgUkVUUllfTVMgKiAodHJpZXMgKyAxKSk7CiAgICAgICAgcmV0dXJuOwogICAgICB9CiAgICAgIHNlbmRKc29uKHsgdDogJ3dzLmVycicsIGlkLCBzdGF0dXM6IDUwMiB9KTsKICAgIH0KICAgIGluZmxpZ2h0LmRlbGV0ZShpZCk7CiAgfSk7Cn0KCmZ1bmN0aW9uIG9uUmVsYXlNZXNzYWdlKHJhdywgaXNCaW5hcnkpIHsKICBpZiAoaXNCaW5hcnkpIHsKICAgIGlmICghYmluYXJ5VGFyZ2V0KSByZXR1cm47CiAgICBjb25zdCBidWYgPSBCdWZmZXIuaXNCdWZmZXIocmF3KSA/IHJhdyA6IEJ1ZmZlci5mcm9tKHJhdyk7CiAgICBpZiAoYmluYXJ5VGFyZ2V0LmtpbmQgPT09ICdyZXEtYm9keScpIHsKICAgICAgY29uc3QgZSA9IGluZmxpZ2h0LmdldChiaW5hcnlUYXJnZXQuaWQpOwogICAgICBpZiAoZSAmJiBlLnJlcSkgewogICAgICAgIGlmIChlLmJ1ZmZlcmVkICsgYnVmLmxlbmd0aCA8PSBSRVRSWV9NQVhfQk9EWSkgeyBlLmJvZHkucHVzaChidWYpOyBlLmJ1ZmZlcmVkICs9IGJ1Zi5sZW5ndGg7IH0KICAgICAgICBlLnJlcS53cml0ZShidWYpOwogICAgICAgIGUuYm9keVNlZW4gKz0gYnVmLmxlbmd0aDsKICAgICAgICBpZiAoZS5ib2R5U2VlbiA+PSBlLmJvZHlFeHBlY3RlZCkgeyBlLnJlcS5lbmQoKTsgYmluYXJ5VGFyZ2V0ID0gbnVsbDsgfQogICAgICB9CiAgICB9IGVsc2UgaWYgKGJpbmFyeVRhcmdldC5raW5kID09PSAnd3MnKSB7CiAgICAgIGNvbnN0IGUgPSBpbmZsaWdodC5nZXQoYmluYXJ5VGFyZ2V0LmlkKTsKICAgICAgaWYgKGUgJiYgZS5raW5kID09PSAnd3MnICYmIGUuc29jay5yZWFkeVN0YXRlID09PSBXZWJTb2NrZXQuT1BFTikgZS5zb2NrLnNlbmQoYnVmLCB7IGJpbmFyeTogdHJ1ZSB9KTsKICAgICAgYmluYXJ5VGFyZ2V0ID0gbnVsbDsKICAgIH0KICAgIHJldHVybjsKICB9CiAgbGV0IG1zZzsKICB0cnkgeyBtc2cgPSBKU09OLnBhcnNlKHJhdy50b1N0cmluZygpKTsgfSBjYXRjaCAoZSkgeyByZXR1cm47IH0KICBzd2l0Y2ggKG1zZy50KSB7CiAgICBjYXNlICdoZWxsbyc6CiAgICAgIGlmIChtc2cub2spIHsgYmFja29mZiA9IDIwMDA7IGxvZygnY29ubmVjdGVkLCBzZXNzaW9uJywgU3RyaW5nKG1zZy5zZXNzaW9uIHx8ICcnKS5zbGljZSgwLCA4KSk7IH0KICAgICAgZWxzZSBsb2coJ3JlbGF5IHJlZnVzZWQnKTsKICAgICAgYnJlYWs7CiAgICBjYXNlICdyZXEnOiBoYW5kbGVSZXF1ZXN0KG1zZyk7IGJyZWFrOwogICAgY2FzZSAnYm9keSc6IGhhbmRsZVJlcXVlc3RCb2R5KG1zZyk7IGJyZWFrOwogICAgY2FzZSAnd3MnOiBoYW5kbGVXc09wZW4obXNnKTsgYnJlYWs7CiAgICBjYXNlICd3cy5iaW4nOiBiaW5hcnlUYXJnZXQgPSB7IGtpbmQ6ICd3cycsIGlkOiBtc2cuaWQgfTsgYnJlYWs7CiAgICBjYXNlICd3cy5jbG9zZSc6IHsKICAgICAgY29uc3QgZSA9IGluZmxpZ2h0LmdldChtc2cuaWQpOwogICAgICBpZiAoZSAmJiBlLmtpbmQgPT09ICd3cycpIHsgdHJ5IHsgZS5zb2NrLmNsb3NlKG1zZy5jb2RlIHx8IDEwMDApOyB9IGNhdGNoICh4KSB7fSBpbmZsaWdodC5kZWxldGUobXNnLmlkKTsgfQogICAgICBicmVhazsKICAgIH0KICAgIGRlZmF1bHQ6IGJyZWFrOwogIH0KfQoKZnVuY3Rpb24gY29ubmVjdCgpIHsKICBpZiAoc3RvcHBlZCkgcmV0dXJuOwogIGxvZygnZGlhbGxpbmcgdGhlIHJlbGF5Jyk7CiAgd3MgPSBuZXcgV2ViU29ja2V0KEFHRU5UX1VSTCwgewogICAgcGVyTWVzc2FnZURlZmxhdGU6IGZhbHNlLAogICAgaGVhZGVyczogeyBBdXRob3JpemF0aW9uOiAnQmVhcmVyICcgKyBUT0tFTiB9LAogICAgaGFuZHNoYWtlVGltZW91dDogMjAwMDAsCiAgfSk7CiAgd3Mub24oJ29wZW4nLCAoKSA9PiB7CiAgICBzZW5kSnNvbih7IHQ6ICdoZWxsbycsIHByb3RvOiAxLCBhcHA6ICdTTCcsIG5hbWU6IE5BTUUsIGRldmljZTogREVWSUNFIH0pOwogICAgY2xlYXJJbnRlcnZhbChwaW5nVGltZXIpOwogICAgcGluZ1RpbWVyID0gc2V0SW50ZXJ2YWwoKCkgPT4gc2VuZEpzb24oeyB0OiAncGluZycgfSksIDI1MDAwKTsKICB9KTsKICB3cy5vbignbWVzc2FnZScsIChkLCBiKSA9PiBvblJlbGF5TWVzc2FnZShkLCBiKSk7CiAgd3Mub24oJ2Nsb3NlJywgKCkgPT4gewogICAgY2xlYXJJbnRlcnZhbChwaW5nVGltZXIpOwogICAgZm9yIChjb25zdCBbLCBlXSBvZiBpbmZsaWdodCkgaWYgKGUua2luZCA9PT0gJ3dzJyAmJiBlLnNvY2spIHsgdHJ5IHsgZS5zb2NrLmNsb3NlKCk7IH0gY2F0Y2ggKHgpIHt9IH0KICAgIGluZmxpZ2h0LmNsZWFyKCk7CiAgICBiaW5hcnlUYXJnZXQgPSBudWxsOwogICAgaWYgKHN0b3BwZWQpIHJldHVybjsKICAgIGxvZygncmVsYXkgY2xvc2VkLCByZWNvbm5lY3RpbmcgaW4gJyArIE1hdGgucm91bmQoYmFja29mZiAvIDEwMDApICsgJ3MnKTsKICAgIHNldFRpbWVvdXQoY29ubmVjdCwgYmFja29mZik7CiAgICBiYWNrb2ZmID0gTWF0aC5taW4oYmFja29mZiAqIDIsIDYwMDAwKTsKICB9KTsKICB3cy5vbignZXJyb3InLCAoZSkgPT4gbG9nKCdyZWxheSBlcnJvcjonLCBlICYmIGUubWVzc2FnZSA/IGUubWVzc2FnZSA6IFN0cmluZyhlKSkpOwp9CgpmdW5jdGlvbiBzaHV0ZG93bihzaWcpIHsKICBzdG9wcGVkID0gdHJ1ZTsKICBjbGVhckludGVydmFsKHBpbmdUaW1lcik7CiAgbG9nKCdzdG9wcGluZyBvbicsIHNpZyk7CiAgdHJ5IHsgaWYgKHdzKSB3cy5jbG9zZSgxMDAwKTsgfSBjYXRjaCAoZSkge30KICBzZXRUaW1lb3V0KCgpID0+IHByb2Nlc3MuZXhpdCgwKSwgMzAwKTsKfQpwcm9jZXNzLm9uKCdTSUdURVJNJywgKCkgPT4gc2h1dGRvd24oJ1NJR1RFUk0nKSk7CnByb2Nlc3Mub24oJ1NJR0lOVCcsICgpID0+IHNodXRkb3duKCdTSUdJTlQnKSk7Cgpjb25uZWN0KCk7Cg=="
     steps:
       - name: Install desktop
         run: |
@@ -38,6 +60,22 @@ jobs:
             pulseaudio pulseaudio-utils ffmpeg >/dev/null
           mkdir -p ~/webroot
           cp -r /usr/share/novnc/* ~/webroot/ 2>/dev/null || true
+          # One canonical viewer for every session. The runner's novnc package drifted: it stopped
+          # shipping core/util/dh.js and core/util/bigint.js while core/rfb.js still imports them,
+          # so a page with a cold cache died on a module that was not there.
+          NOVNC_VER=v1.5.0
+          if curl -fsSL "https://github.com/novnc/noVNC/archive/refs/tags/${NOVNC_VER}.tar.gz" -o /tmp/novnc.tgz; then
+            rm -rf /tmp/novnc-src && mkdir -p /tmp/novnc-src
+            if tar xzf /tmp/novnc.tgz -C /tmp/novnc-src --strip-components=1; then
+              for d in core vendor app; do cp -r "/tmp/novnc-src/$d" ~/webroot/ 2>/dev/null || true; done
+              echo "viewer: pinned noVNC ${NOVNC_VER}"
+            else
+              echo "viewer: pinned unpack failed, package copy stays"
+            fi
+          else
+            echo "viewer: pinned download failed, package copy stays"
+          fi
+          ls -l ~/webroot/core/util/dh.js ~/webroot/core/util/bigint.js 2>&1 | tail -2 || true
           echo "packages ok"
 
       - name: Install Firefox
@@ -243,6 +281,19 @@ jobs:
           @media (max-height:600px){:root{--sz:30px}}
           </style></head>
           <body>
+          <script>
+          /* Boot diagnostics: if anything throws before the viewer wires itself up, the message lands
+             in the page title and in a visible strip, so a broken session is diagnosable without devtools. */
+          window.addEventListener("error",function(e){
+            var m="ERR "+((e&&e.message)||"")+" @q"+":"+((e&&e.lineno)||0);
+            document.title=m;var el=document.getElementById("bootErr");if(el){el.textContent=m;el.style.display="block"}
+          },true);
+          window.addEventListener("unhandledrejection",function(e){
+            var m="REJ "+String((e&&e.reason&&(e.reason.message||e.reason))||"");
+            document.title=m;var el=document.getElementById("bootErr");if(el){el.textContent=m;el.style.display="block"}
+          });
+          </script>
+          <div id="bootErr" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#3a0d0d;color:#ffd7d7;font:12px/1.5 monospace;padding:6px 10px;word-break:break-all"></div>
           <div id="screen"><div id="stage"></div></div>
           <div id="pan"></div>
           <div id="rc"></div>
@@ -315,7 +366,10 @@ jobs:
           const Q=new URLSearchParams(location.search);
           const DBG=Q.get('dbg')==='1';
           let rfb=null,kb=null,fitOn=true,rightMode=false,connected=false;
-          const WS=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/websockify';
+          // Behind the relay the page lives under /<name>/, so every absolute path has to carry
+          // that prefix or it lands on the relay root and 503s. Derived from the page's own path.
+          const BASEP=(function(){var p=location.pathname.replace(/\/+$/,'');var i=p.lastIndexOf('/');var seg=p.slice(i+1);return (seg&&seg.indexOf('.')<0)?p:''})();
+          const WS=(location.protocol==='https:'?'wss://':'ws://')+location.host+BASEP+'/websockify';
 
           function setState(t,cls){st.textContent=t;dot.className='dot '+(cls||'')}
           function say(t){toast.textContent=t;toast.classList.add('on');clearTimeout(say._t);say._t=setTimeout(()=>toast.classList.remove('on'),1400)}
@@ -541,7 +595,7 @@ jobs:
               got=0,rx=0,dropped=0,peakIn=0,peakMax=0,statCache=null;
           try{muted=localStorage.getItem('zdsnd')==='off'}catch(_){}
 
-          function audioURL(){return (location.protocol==='https:'?'wss://':'ws://')+location.host+'/audio'}
+          function audioURL(){return (location.protocol==='https:'?'wss://':'ws://')+location.host+BASEP+'/audio'}
           function ensureCtx(){
             if(actx) return actx;
             const AC=window.AudioContext||window.webkitAudioContext;
@@ -613,8 +667,14 @@ jobs:
             if(gain)gain.gain.value=muted?0:1;
             try{localStorage.setItem('zdsnd',muted?'off':'on')}catch(_){}
           }
+          let pcmTail=null;
           function pushPCM(buf){
             rx++;
+            // s16le: an odd byte is half a sample. Carry it into the next message rather than
+            // building an Int16Array on it, which throws and paints the error strip.
+            if(pcmTail!==null){const m=new Uint8Array(buf.byteLength+1);m[0]=pcmTail;m.set(new Uint8Array(buf),1);buf=m.buffer;pcmTail=null}
+            if(buf.byteLength&1){const u=new Uint8Array(buf);pcmTail=u[u.length-1];buf=u.slice(0,u.length-1).buffer}
+            if(!buf.byteLength)return;
             const src=new Int16Array(buf);
             const n=src.length>>1;
             if(!n)return;
@@ -717,6 +777,13 @@ jobs:
           });
           $('kbClose').onclick=()=>{kbBar.classList.remove('on');kbIn.blur()};
 
+          var retryN=0;
+          function autoRetry(clean){
+            if(retryN>=10)return;
+            const d=Math.min(2000*Math.pow(1.7,retryN),20000);retryN++;
+            err.textContent=(clean?'انتهت الجلسة':'انقطع الاتصال')+' · بحاول أرجع…';
+            setTimeout(()=>{if(!connected&&retryN<100)connect(pw.value)},d);
+          }
           function connect(password){
             err.textContent='';go.disabled=true;setState('بيتصل…','wait');
             const target=document.createElement('div');
@@ -733,7 +800,7 @@ jobs:
             rfb.compressionLevel=+$('comp').value;rfb.qualityLevel=+$('qual').value;
             try{kb=new Keyboard(rfb);kb.grab()}catch(e){console.warn('kb',e)}
             rfb.addEventListener('connect',()=>{
-              connected=true;
+              connected=true;retryN=0;
               splash.style.display='none';go.disabled=false;setState('متصل','on');
               setTimeout(()=>{layout();if(rfb)rfb.scaleViewport=true},60);
               if(!sndOn){sndOn=true}
@@ -744,9 +811,10 @@ jobs:
             });
             rfb.addEventListener('disconnect',e=>{connected=false;setState('انقطع','');rfb=null;go.disabled=false;
               scrollStop();
-              splash.style.display='flex';err.textContent=(e.detail&&e.detail.clean)?'انتهت الجلسة':'انقطع الاتصال';syncUI()});
+              splash.style.display='flex';err.textContent=(e.detail&&e.detail.clean)?'انتهت الجلسة':'انقطع الاتصال';syncUI();
+              autoRetry(!!(e.detail&&e.detail.clean));});
             rfb.addEventListener('credentialsrequired',()=>{splash.style.display='flex';err.textContent='محتاج كلمة السر'});
-            rfb.addEventListener('securityfailure',()=>{splash.style.display='flex';err.textContent='كلمة السر غلط'});
+            rfb.addEventListener('securityfailure',()=>{retryN=99;splash.style.display='flex';err.textContent='كلمة السر غلط'});
           }
           go.onclick=()=>{
             if(!pw.value){err.textContent='اكتب كلمة السر';return}
@@ -1125,6 +1193,7 @@ jobs:
           WEBROOT = os.path.join(os.path.expanduser("~"), "webroot")
           LISTEN = int(os.environ.get("DESK_LISTEN_PORT", "8080"))
           BACKEND = int(os.environ.get("DESK_VNC_WS_PORT", "5901"))
+          STATIC = int(os.environ.get("DESK_STATIC_PORT", "8091"))
           MONITOR = os.environ.get("DESK_MONITOR", "desk.monitor")
           RATE = 48000
           CH = 2
@@ -1210,6 +1279,20 @@ jobs:
               cl.sock.sendall(ws_frame(payload, opcode))
 
 
+          def ws_send_pcm(cl, payload):
+              """s16le audio: a frame the page turns into Int16Array must hold whole samples,
+              so an odd byte is carried into the next frame instead of being sent alone."""
+              carry = getattr(cl, "pcm_carry", b"")
+              if carry:
+                  payload = carry + payload
+                  cl.pcm_carry = b""
+              if len(payload) & 1:
+                  cl.pcm_carry = payload[-1:]
+                  payload = payload[:-1]
+              if payload:
+                  ws_send(cl, payload, 0x2)
+
+
           def ws_reader(cl):
               """Drain the client side: close frames, pings, and anything it sends."""
               buf = b""
@@ -1277,7 +1360,7 @@ jobs:
                       except queue.Empty:
                           ws_send(cl, b"", 0x9)         # keepalive ping through the tunnel
                           continue
-                      ws_send(cl, data)
+                      ws_send_pcm(cl, data)
                       with lock:
                           stats["frames_sent"] += 1
                           stats["bytes_sent"] += len(data)
@@ -1429,7 +1512,10 @@ jobs:
 
 
           def proxy(conn, head, force_close=True):
-              up = socket.create_connection(("127.0.0.1", BACKEND), timeout=10)
+              # Plain HTTP goes to our own static server, which always sets content-length and
+              # never truncates. Only the websocket upgrade goes to websockify.
+              port = STATIC if force_close else BACKEND
+              up = socket.create_connection(("127.0.0.1", port), timeout=10)
               up.settimeout(None)
               conn.sock.settimeout(None)
               if force_close:
@@ -1454,7 +1540,24 @@ jobs:
                   payload = head + b"\r\n\r\n" + conn.buf
               conn.buf = b""
               up.sendall(payload)
-              splice(conn.sock, up)
+              if force_close:
+                  # Plain HTTP: pump the answer back until the server closes. splice() stays for
+                  # the websocket, where both sides stay open; on a short HTTP exchange it raced
+                  # with the close and turned whole files into a 502 or a hang.
+                  try:
+                      while True:
+                          d = up.recv(65536)
+                          if not d:
+                              break
+                          conn.sock.sendall(d)
+                  except OSError:
+                      pass
+                  try:
+                      conn.sock.shutdown(socket.SHUT_WR)
+                  except OSError:
+                      pass
+              else:
+                  splice(conn.sock, up)
               try:
                   up.close()
               except OSError:
@@ -1641,7 +1744,22 @@ jobs:
           done
           SINKG
           chmod +x "$HOME/sinkguard.sh"
-          PASS=$(openssl rand -base64 9 | tr -d '/+=' | head -c 10)
+          # Each device brings its own name and password, so each one gets its own relay path and
+          # its own link. A dispatch with neither falls back to the repo's fixed password, then to
+          # a random one, so an old install and a hand dispatch keep working exactly as before.
+          NAME="$(printf '%s' "${DEV_NAME:-zddesk}" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9._~-' | cut -c1-40)"
+          [ -n "$NAME" ] || NAME=zddesk
+          echo "DEVNAME=$NAME" >> $GITHUB_ENV
+          if [ -n "${DEV_PASS:-}" ]; then
+            PASS="$DEV_PASS"
+            echo "session password: from the device"
+          elif [ -n "${RELAY_PASSWORD:-}" ]; then
+            PASS="$RELAY_PASSWORD"
+            echo "session password: fixed"
+          else
+            PASS=$(openssl rand -base64 9 | tr -d '/+=' | head -c 10)
+            echo "session password: random"
+          fi
           echo "VNCPASS=$PASS" >> $GITHUB_ENV
           mkdir -p ~/.vnc
           x11vnc -storepasswd "$PASS" ~/.vnc/passwd >/dev/null 2>&1
@@ -1741,7 +1859,37 @@ jobs:
             nohup x11vnc -display :1 -rfbauth ~/.vnc/passwd -forever -shared -noxdamage -rfbport 5900 > vnc2.log 2>&1 &
             sleep 3
           fi
-          nohup websockify --web "$HOME/webroot" 127.0.0.1:5901 localhost:5900 > ws.log 2>&1 &
+          mkdir -p "$HOME/.config" && printf '[Default Applications]\nx-scheme-handler/http=google-chrome.desktop\nx-scheme-handler/https=google-chrome.desktop\ntext/html=google-chrome.desktop\n' > "$HOME/.config/mimeapps.list" || true
+          xdg-settings set default-web-browser google-chrome.desktop 2>/dev/null || true
+          xdg-mime default google-chrome.desktop x-scheme-handler/http 2>/dev/null || true
+          cat > "$HOME/static.js" <<'STATICJS'
+          const http = require('http'), fs = require('fs'), path = require('path');
+          const ROOT = path.resolve(process.env.DESK_WEBROOT || path.join(process.env.HOME, 'webroot'));
+          const PORT = Number(process.env.DESK_STATIC_PORT || 8091);
+          const TYPES = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.gif':'image/gif','.svg':'image/svg+xml','.ico':'image/x-icon','.woff':'font/woff','.woff2':'font/woff2','.ttf':'font/ttf','.map':'application/json','.txt':'text/plain; charset=utf-8','.wasm':'application/wasm','.mp3':'audio/mpeg','.mp4':'video/mp4'};
+          const server = http.createServer((req, res) => {
+            let p;
+            try { p = decodeURIComponent((req.url || '/').split('?')[0]); } catch (e) { res.writeHead(400, {'content-length': 0}); res.end(); return; }
+            if (p.endsWith('/')) p += 'index.html';
+            const file = path.resolve(ROOT, '.' + p);
+            if (file !== ROOT && !file.startsWith(ROOT + path.sep)) { res.writeHead(403, {'content-length': 0}); res.end(); return; }
+            fs.stat(file, (err, st) => {
+              if (err || !st.isFile()) { const b = 'not found'; res.writeHead(404, {'content-type':'text/plain','content-length':Buffer.byteLength(b)}); res.end(b); return; }
+              const type = TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream';
+              res.writeHead(200, {'content-type': type, 'content-length': st.size, 'cache-control': 'no-cache'});
+              if (req.method === 'HEAD') { res.end(); return; }
+              const rd = fs.createReadStream(file);
+              rd.on('error', () => res.destroy());
+              rd.pipe(res);
+            });
+          });
+          server.keepAliveTimeout = 65000;
+          server.listen(PORT, '127.0.0.1', () => console.log('static on ' + PORT + ' root ' + ROOT));
+          STATICJS
+          DESK_WEBROOT="$HOME/webroot" DESK_STATIC_PORT=8091 nohup node "$HOME/static.js" > static.log 2>&1 &
+          sleep 1
+          curl -s -o /dev/null -w "static server: http %{http_code}\n" http://127.0.0.1:8091/index.html || true
+          nohup websockify 127.0.0.1:5901 localhost:5900 > ws.log 2>&1 &
           sleep 3
           # :8080 is the audio bridge; it proxies everything except /audio to websockify
           nohup python3 "$HOME/audiosrv.py" > audio.log 2>&1 &
@@ -1787,8 +1935,37 @@ jobs:
           # This repository is public, so every line this job prints is public too: the
           # link and the password go into desk.txt and nowhere else. Never echo, cat or
           # tail the tunnel log here.
-          printf "URL=%s\nPASS=%s\nLINK=%s/?pw=%s\n" "$URL" "$VNCPASS" "$URL" "$VNCPASS" > desk.txt
+          # The stable address is the relay's own domain: the agent dials out and the relay
+          # forwards every browser request down that socket, so the link never changes.
+          STABLE="https://zdbackup.alwaysdata.net/${DEVNAME}/?pw=${VNCPASS}"
+          printf "URL=%s\nPASS=%s\nLINK=%s\nSTABLE=%s\n" "$URL" "$VNCPASS" "$STABLE" "$STABLE" > desk.txt
           echo "desk.txt written"
+
+      - name: Relay agent (stable link)
+        env:
+          RELAY_TOKEN: ${{ secrets.RELAY_TOKEN }}
+        run: |
+          set -e
+          if [ -z "$RELAY_TOKEN" ]; then
+            echo "no relay token, the session runs on the tunnel link only"
+            exit 0
+          fi
+          cd "$RUNNER_TEMP"
+          npm init -y > /dev/null 2>&1 || true
+          npm install ws@8 --no-audit --no-fund --loglevel=error > /dev/null
+          # The agent source travels inside this workflow, so the repo needs nothing but this file.
+          echo "$AGENT_B64" | base64 -d > agent.js
+          RELAY_URL=wss://zdbackup.alwaysdata.net/${DEVNAME} \
+          RELAY_TOKEN="$RELAY_TOKEN" \
+          RELAY_NAME="${DEVNAME}" \
+          LOCAL_PORT=8080 \
+          nohup node agent.js > agent.log 2>&1 &
+          echo "agent pid $!"
+          for i in $(seq 1 30); do
+            grep -q 'connected, session' agent.log && break
+            sleep 1
+          done
+          grep -q 'connected, session' agent.log && echo "relay agent connected" || { echo "relay agent did not connect"; tail -5 agent.log; }
 
       - name: Self-test (audio + scroll + zoom)
         if: ${{ inputs.selftest }}
@@ -1839,7 +2016,7 @@ jobs:
             const y=Math.round(window.scrollY);
             yEl.textContent=y;
             const now=Date.now();
-            if(now-last>120){last=now;fetch('/scrolllog?y='+y,{cache:'no-store'}).catch(()=>{})}
+            if(now-last>120){last=now;fetch(BASEP+'/scrolllog?y='+y,{cache:'no-store'}).catch(()=>{})}
           }
           addEventListener('scroll',report,{passive:true});
           report();
@@ -1965,3 +2142,81 @@ jobs:
             fi
             if ! pgrep -f "cloudflared tunnel" >/dev/null; then nohup ./cloudflared tunnel --url http://127.0.0.1:8080 --no-autoupdate > tunnel.log 2>&1 & sleep 10; fi
           done
+
+  relay:
+    # One-off deploy or update of the stable-link worker: run this workflow with relay = true.
+    if: ${{ inputs.relay }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      actions: write
+      contents: read
+    env:
+      # The worker source, base64 so it can live inside this file without breaking its layout.
+      WORKER_B64: "LyoqCiAqIFpELURFU0sgcmVsYXkgd29ya2VyLgogKgogKiBBIGZpeGVkIHB1YmxpYyBhZGRyZXNzIGZvciBhIGRlc2t0b3Agc2Vzc2lvbiB3aG9zZSByZWFsIGhvc3QgY2hhbmdlcyBldmVyeSB0aW1lLgogKiBUaGUgd29ya2Zsb3cgd3JpdGVzIHRoZSBjdXJyZW50IHR1bm5lbCBob3N0LCB0aGUgdmlld2VyIHBhc3N3b3JkIGFuZCB0aGUgc2Vzc2lvbiB3aW5kb3cgaW50bwogKiBLVjsgdGhpcyB3b3JrZXIgcmV2ZXJzZS1wcm94aWVzIEhUVFAgYW5kIFdlYlNvY2tldCB0cmFmZmljIHRvIHRoYXQgaG9zdCwgc28gdGhlIGFkZHJlc3MgYmFyCiAqIG5ldmVyIGNoYW5nZXMgYW5kIG5vVk5DIHBsdXMgaXRzIGF1ZGlvIHNvY2tldCBrZWVwIHdvcmtpbmcgYWNyb3NzIHNlc3Npb25zLgogKgogKiBQYXRoOiBvbmx5IC88UEFUSF9QUkVGSVg+Ly4uLiBpcyBzZXJ2ZWQ7IGV2ZXJ5IG90aGVyIHBhdGggaXMgYSBwbGFpbiA0MDQuCiAqIFN0YXRlIGluIEtWIChrZXkgInN0YXRlIiksIHdyaXR0ZW4gb25jZSBwZXIgc2Vzc2lvbiBieSB0aGUgd29ya2Zsb3c6CiAqICAgeyBob3N0LCBwdywgc3RhcnRlZEF0LCBlbmRzQXQsIHJ1biB9CiAqLwoKY29uc3QgR1JBQ0VfTVMgPSA2MF8wMDA7ICAgICAgICAvLyBrZWVwIHByb3h5aW5nIHRoaXMgbG9uZyBwYXN0IHRoZSBleHBlY3RlZCBlbmQKY29uc3QgVVBTVFJFQU1fVElNRU9VVF9NUyA9IDEyXzAwMDsKCmNvbnN0IEFSX0JFVFdFRU4gPSBgPCFkb2N0eXBlIGh0bWw+PGh0bWwgbGFuZz0iYXIiIGRpcj0icnRsIj48aGVhZD48bWV0YSBjaGFyc2V0PSJ1dGYtOCI+CjxtZXRhIG5hbWU9InZpZXdwb3J0IiBjb250ZW50PSJ3aWR0aD1kZXZpY2Utd2lkdGgsaW5pdGlhbC1zY2FsZT0xIj4KPG1ldGEgaHR0cC1lcXVpdj0icmVmcmVzaCIgY29udGVudD0iMTUiPgo8dGl0bGU+WkQtREVTSzwvdGl0bGU+PHN0eWxlPgpodG1sLGJvZHl7bWFyZ2luOjA7aGVpZ2h0OjEwMCU7YmFja2dyb3VuZDojMGExMzEwO2NvbG9yOiNlOGY1ZWU7CmZvbnQtZmFtaWx5OnN5c3RlbS11aSwtYXBwbGUtc3lzdGVtLCJTZWdvZSBVSSIsUm9ib3RvLHNhbnMtc2VyaWY7ZGlzcGxheTpmbGV4O2FsaWduLWl0ZW1zOmNlbnRlcjtqdXN0aWZ5LWNvbnRlbnQ6Y2VudGVyfQouYnttYXgtd2lkdGg6NTIwcHg7cGFkZGluZzozMnB4O3RleHQtYWxpZ246Y2VudGVyfQpoMXtmb250LXNpemU6MjJweDttYXJnaW46MCAwIDE0cHg7Y29sb3I6IzAwZmZhM30KcHtmb250LXNpemU6MTZweDtsaW5lLWhlaWdodDoxLjc7bWFyZ2luOjA7Y29sb3I6I2I4YzhjMH0KLnN7bWFyZ2luLXRvcDoyMnB4O2ZvbnQtc2l6ZToxM3B4O2NvbG9yOiM1ZjdhNmZ9Cjwvc3R5bGU+PC9oZWFkPjxib2R5PjxkaXYgY2xhc3M9ImIiPgo8aDE+2YHZiiDYp9iz2KrYsdin2K3YqSDZgti12YrYsdipPC9oMT4KPHA+2KfZhNis2YTYs9ipINiv2Yog2K7ZhNi12KouINin2YTYqti02LrZitmEINin2YTYqtmE2YLYp9im2Yog2LTYutin2YTYjCDZiNin2YTYs9i32K0g2YfZitix2KzYuSDYudmE2Ykg2YbZgdizINin2YTZhNmK2YbZgyDYr9mHINiu2YTYp9mEINiv2YLYp9mK2YIuPC9wPgo8cD7Yp9mE2LXZgdit2Kkg2KjYqtit2K/YqyDZhNmI2K3Yr9mH2KfYjCDZhdi0INmF2K3Yqtin2Kwg2KrYudmF2YQg2K3Yp9is2KkuPC9wPgo8ZGl2IGNsYXNzPSJzIj5aRC1ERVNLPC9kaXY+CjwvZGl2PjwvYm9keT48L2h0bWw+YDsKCmZ1bmN0aW9uIGh0bWwoYm9keSwgc3RhdHVzKSB7CiAgcmV0dXJuIG5ldyBSZXNwb25zZShib2R5LCB7CiAgICBzdGF0dXMsCiAgICBoZWFkZXJzOiB7ICJjb250ZW50LXR5cGUiOiAidGV4dC9odG1sOyBjaGFyc2V0PXV0Zi04IiwgImNhY2hlLWNvbnRyb2wiOiAibm8tc3RvcmUiIH0sCiAgfSk7Cn0KCmNvbnN0IG5vdEZvdW5kID0gKCkgPT4gbmV3IFJlc3BvbnNlKCJOb3QgZm91bmQiLCB7IHN0YXR1czogNDA0IH0pOwoKYXN5bmMgZnVuY3Rpb24gcmVhZFN0YXRlKGVudikgewogIHRyeSB7CiAgICBjb25zdCByYXcgPSBhd2FpdCBlbnYuUkVMQVkuZ2V0KCJzdGF0ZSIpOwogICAgaWYgKCFyYXcpIHJldHVybiBudWxsOwogICAgcmV0dXJuIEpTT04ucGFyc2UocmF3KTsKICB9IGNhdGNoIChlKSB7CiAgICByZXR1cm4gbnVsbDsKICB9Cn0KCmZ1bmN0aW9uIHdpdGhQdyh1cmwsIHB3KSB7CiAgaWYgKCFwdykgcmV0dXJuIHVybDsKICBjb25zdCB1ID0gbmV3IFVSTCh1cmwpOwogIHUuc2VhcmNoUGFyYW1zLnNldCgicHciLCBwdyk7CiAgcmV0dXJuIHUudG9TdHJpbmcoKTsKfQoKZXhwb3J0IGRlZmF1bHQgewogIGFzeW5jIGZldGNoKHJlcXVlc3QsIGVudikgewogICAgY29uc3QgdXJsID0gbmV3IFVSTChyZXF1ZXN0LnVybCk7CiAgICBjb25zdCBwcmVmaXggPSAoZW52LlBBVEhfUFJFRklYIHx8ICIiKS5yZXBsYWNlKC9cLyskLywgIiIpOwogICAgaWYgKCFwcmVmaXggfHwgISh1cmwucGF0aG5hbWUgPT09IHByZWZpeCB8fCB1cmwucGF0aG5hbWUuc3RhcnRzV2l0aChwcmVmaXggKyAiLyIpKSkgewogICAgICByZXR1cm4gbm90Rm91bmQoKTsKICAgIH0KCiAgICBjb25zdCBzdGF0ZSA9IGF3YWl0IHJlYWRTdGF0ZShlbnYpOwogICAgY29uc3Qgbm93ID0gRGF0ZS5ub3coKTsKICAgIGlmICghc3RhdGUgfHwgIXN0YXRlLmhvc3QpIHJldHVybiBodG1sKEFSX0JFVFdFRU4sIDUwMyk7CiAgICBpZiAoc3RhdGUuZW5kc0F0ICYmIG5vdyA+IHN0YXRlLmVuZHNBdCArIEdSQUNFX01TKSByZXR1cm4gaHRtbChBUl9CRVRXRUVOLCA1MDMpOwoKICAgIC8vIFBhdGggYXMgdGhlIG9yaWdpbiBleHBlY3RzIGl0OiBzdHJpcCBvdXIgcHJlZml4LCBrZWVwIHRoZSBxdWVyeSwgZm9yY2UgdGhlIGN1cnJlbnQgcGFzc3dvcmQuCiAgICBjb25zdCByZXN0ID0gdXJsLnBhdGhuYW1lLnNsaWNlKHByZWZpeC5sZW5ndGgpIHx8ICIvIjsKICAgIC8vIEEgaG9zdCB0aGF0IGlzIGEgYmFyZSBsb2NhbGhvc3Qgb3JpZ2luIGlzIHJlYWNoZWQgb3ZlciBodHRwOiB0aGF0IGlzIGhvdyB0aGUgcmVsYXkgaXMKICAgIC8vIGV4ZXJjaXNlZCBsb2NhbGx5LCB3aXRob3V0IGEgcHVibGljIHR1bm5lbCBpbiBmcm9udCBvZiB0aGUgdGVzdCBvcmlnaW4uCiAgICBjb25zdCBzY2hlbWUgPSAvXigxMjdcLjBcLjBcLjF8bG9jYWxob3N0KSg6XGQrKT8kLy50ZXN0KHN0YXRlLmhvc3QpID8gImh0dHAiIDogImh0dHBzIjsKICAgIGNvbnN0IHVwc3RyZWFtID0gbmV3IFVSTCh3aXRoUHcoc2NoZW1lICsgIjovLyIgKyBzdGF0ZS5ob3N0ICsgcmVzdCArIHVybC5zZWFyY2gsIHN0YXRlLnB3KSk7CgogICAgY29uc3QgaGVhZGVycyA9IG5ldyBIZWFkZXJzKHJlcXVlc3QuaGVhZGVycyk7CiAgICBoZWFkZXJzLmRlbGV0ZSgiaG9zdCIpOwogICAgaGVhZGVycy5kZWxldGUoImNmLWNvbm5lY3RpbmctaXAiKTsKICAgIGhlYWRlcnMuZGVsZXRlKCJjZi1pcGNvdW50cnkiKTsKCiAgICBjb25zdCBpc1dzID0gKHJlcXVlc3QuaGVhZGVycy5nZXQoInVwZ3JhZGUiKSB8fCAiIikudG9Mb3dlckNhc2UoKSA9PT0gIndlYnNvY2tldCI7CgogICAgdHJ5IHsKICAgICAgaWYgKGlzV3MpIHsKICAgICAgICAvLyBXb3JrZXJzIHR1bm5lbCB0aGUgMTAxIGFuZCBpdHMgZnJhbWVzIHdoZW4gdGhlIHVwZ3JhZGUgaGVhZGVycyBhcmUgcGFzc2VkIHRocm91Z2guCiAgICAgICAgcmV0dXJuIGF3YWl0IGZldGNoKHVwc3RyZWFtLnRvU3RyaW5nKCksIHsgbWV0aG9kOiAiR0VUIiwgaGVhZGVycyB9KTsKICAgICAgfQoKICAgICAgY29uc3QgaW5pdCA9IHsKICAgICAgICBtZXRob2Q6IHJlcXVlc3QubWV0aG9kLAogICAgICAgIGhlYWRlcnMsCiAgICAgICAgYm9keTogcmVxdWVzdC5tZXRob2QgPT09ICJHRVQiIHx8IHJlcXVlc3QubWV0aG9kID09PSAiSEVBRCIgPyB1bmRlZmluZWQgOiByZXF1ZXN0LmJvZHksCiAgICAgICAgcmVkaXJlY3Q6ICJtYW51YWwiLAogICAgICAgIHNpZ25hbDogQWJvcnRTaWduYWwudGltZW91dCA/IEFib3J0U2lnbmFsLnRpbWVvdXQoVVBTVFJFQU1fVElNRU9VVF9NUykgOiB1bmRlZmluZWQsCiAgICAgIH07CiAgICAgIGNvbnN0IHJlc3AgPSBhd2FpdCBmZXRjaCh1cHN0cmVhbS50b1N0cmluZygpLCBpbml0KTsKICAgICAgY29uc3Qgb3V0ID0gbmV3IEhlYWRlcnMocmVzcC5oZWFkZXJzKTsKICAgICAgLy8gS2VlcCB0aGUgYWRkcmVzcyBiYXIgb24gdGhpcyB3b3JrZXI6IHJld3JpdGUgYWJzb2x1dGUgcmVkaXJlY3RzIGFuZCBjb29raWUgZG9tYWlucy4KICAgICAgY29uc3QgbG9jID0gb3V0LmdldCgibG9jYXRpb24iKTsKICAgICAgaWYgKGxvYyAmJiAvXmh0dHBzPzpcL1wvL2kudGVzdChsb2MpKSB7CiAgICAgICAgY29uc3QgbCA9IG5ldyBVUkwobG9jKTsKICAgICAgICBpZiAobC5ob3N0ID09PSBzdGF0ZS5ob3N0KSBvdXQuc2V0KCJsb2NhdGlvbiIsIHByZWZpeCArIGwucGF0aG5hbWUgKyBsLnNlYXJjaCk7CiAgICAgIH0KICAgICAgY29uc3QgY29va2llID0gb3V0LmdldCgic2V0LWNvb2tpZSIpOwogICAgICBpZiAoY29va2llKSBvdXQuc2V0KCJzZXQtY29va2llIiwgY29va2llLnJlcGxhY2UoLztccypkb21haW49W147XSsvZ2ksICIiKSk7CiAgICAgIG91dC5kZWxldGUoImNvbnRlbnQtc2VjdXJpdHktcG9saWN5Iik7CiAgICAgIHJldHVybiBuZXcgUmVzcG9uc2UocmVzcC5ib2R5LCB7IHN0YXR1czogcmVzcC5zdGF0dXMsIGhlYWRlcnM6IG91dCB9KTsKICAgIH0gY2F0Y2ggKGUpIHsKICAgICAgLy8gRGVhZCBvciB1bnJlYWNoYWJsZSB0dW5uZWw6IHNheSB0aGUgc2Vzc2lvbiBlbmRlZCBpbnN0ZWFkIG9mIGhhbmdpbmcgb24gaXQuCiAgICAgIHJldHVybiBodG1sKEFSX0JFVFdFRU4sIDUwMyk7CiAgICB9CiAgfSwKfTsK"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Namespace and unguessable path
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        run: |
+          set -e
+          api="https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/storage/kv/namespaces"
+          ID=$(curl -s -H "Authorization: Bearer $CF_API_TOKEN" "$api?per_page=100" | python3 -c "import json,sys;d=json.load(sys.stdin);print(next((n['id'] for n in d.get('result',[]) if n.get('title')=='zd-desk-relay'),''))")
+          if [ -z "$ID" ]; then
+            ID=$(curl -s -X POST "$api" -H "Authorization: Bearer $CF_API_TOKEN" -H "Content-Type: application/json" --data '{"title":"zd-desk-relay"}' | python3 -c "import json,sys;print(json.load(sys.stdin)['result']['id'])")
+            echo "created the KV namespace"
+          else
+            echo "reusing the KV namespace"
+          fi
+          [ -n "$ID" ] || { echo "could not resolve the KV namespace"; exit 1; }
+          echo "KV_ID=$ID" >> "$GITHUB_ENV"
+          # Generated once, then reused on every redeploy so the address never changes.
+          VAR=$(curl -s -H "Authorization: Bearer ${{ github.token }}" "https://api.github.com/repos/${{ github.repository }}/actions/variables/ZD_RELAY_PATH")
+          PATH_PART=$(echo "$VAR" | python3 -c "import json,sys;print(json.load(sys.stdin).get('value',''))" 2>/dev/null || echo "")
+          if [ -z "$PATH_PART" ]; then PATH_PART=$(python3 -c "import secrets;print(secrets.token_hex(16))"); fi
+          echo "PATH_PART=$PATH_PART" >> "$GITHUB_ENV"
+      - name: Deploy the worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+        run: |
+          set -e
+          mkdir -p relay-build
+          echo "$WORKER_B64" | base64 -d > relay-build/worker.js
+          head -c 40 relay-build/worker.js; echo
+          cat > relay-build/wrangler.toml <<TOML
+          name = "zd-desk-relay"
+          main = "worker.js"
+          compatibility_date = "2026-12-01"
+
+          [[kv_namespaces]]
+          binding = "RELAY"
+          id = "$KV_ID"
+
+          [vars]
+          PATH_PREFIX = "/$PATH_PART"
+          TOML
+          cd relay-build
+          npx --yes wrangler@3 deploy --config wrangler.toml 2>&1 | tail -6
+      - name: Publish the stable URL as a repository variable
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        run: |
+          set -e
+          SUB=$(curl -s -H "Authorization: Bearer $CF_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/workers/subdomain" | python3 -c "import json,sys;print(json.load(sys.stdin)['result']['subdomain'])")
+          [ -n "$SUB" ] || { echo "no workers.dev subdomain on this account"; exit 1; }
+          URL="https://zd-desk-relay.$SUB.workers.dev/$PATH_PART/"
+          API="https://api.github.com/repos/${{ github.repository }}/actions/variables"
+          for NAME in ZD_RELAY_PATH; do
+            curl -s -o /dev/null -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$API" -d "{\"name\":\"$NAME\",\"value\":\"$PATH_PART\"}" || true
+            curl -s -o /dev/null -X PATCH -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$API/$NAME" -d "{\"name\":\"$NAME\",\"value\":\"$PATH_PART\"}" || true
+          done
+          curl -s -o /dev/null -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$API" -d "{\"name\":\"ZD_RELAY_URL\",\"value\":\"$URL\"}" || true
+          curl -s -o /dev/null -X PATCH -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$API/ZD_RELAY_URL" -d "{\"name\":\"ZD_RELAY_URL\",\"value\":\"$URL\"}" || true
+          echo "stable URL written to the ZD_RELAY_URL repository variable"
