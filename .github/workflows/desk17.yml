@@ -1,6 +1,6 @@
 name: zr-desk17
-# zdesk-workflow-version: 2
-# Bundled with ZD-DESK. Session hard cap: 3 hours (180 minutes).
+# zdesk-workflow-version: 3
+# Bundled with ZD-DESK. Session hard cap: 5 hours (300 minutes).
 
 on:
   workflow_dispatch:
@@ -8,7 +8,12 @@ on:
       hours:
         description: hours
         required: false
-        default: "3"
+        default: "5"
+      selftest:
+        description: run the audio and zoom self-test
+        required: false
+        default: false
+        type: boolean
 
 concurrency:
   # Per-run group so several sessions can run at once without cancelling each other.
@@ -18,7 +23,7 @@ concurrency:
 jobs:
   desk:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 300
     steps:
       - name: Install desktop
         run: |
@@ -29,7 +34,8 @@ jobs:
             arc-theme papirus-icon-theme plank htop nano vim git curl wget unzip \
             python3-pip thunar firefox-esr 2>/dev/null || true
           sudo apt-get install -y -qq xvfb xfce4 xfce4-terminal dbus-x11 x11vnc novnc websockify \
-            arc-theme papirus-icon-theme plank htop nano vim git curl wget unzip python3-pip feh imagemagick x11-apps >/dev/null
+            arc-theme papirus-icon-theme plank htop nano vim git curl wget unzip python3-pip feh imagemagick x11-apps \
+            pulseaudio pulseaudio-utils ffmpeg >/dev/null
           mkdir -p ~/webroot
           cp -r /usr/share/novnc/* ~/webroot/ 2>/dev/null || true
           echo "packages ok"
@@ -87,21 +93,27 @@ jobs:
           *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
           html,body{margin:0;height:100%;overflow:hidden;background:#000;color:var(--ink);
            font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-          #screen{position:fixed;inset:0;background:#000}
-          #screen canvas{outline:none}
+          #screen{position:fixed;inset:0;background:#000;overflow:hidden}
+          #stage{position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:0 0}
+          #stage canvas{outline:none}
           #rc{position:fixed;inset:0;z-index:14;display:none;touch-action:none}
           #rc.on{display:block}
+          #pan{position:fixed;inset:0;z-index:13;display:none;touch-action:none;cursor:grab}
+          #pan.on{display:block}
           #side{position:fixed;top:50%;right:0;transform:translateY(-50%);z-index:30;display:flex;flex-direction:column;
-           gap:6px;padding:8px 6px;max-height:78vh;overflow-y:auto;background:var(--glass);
+           gap:5px;padding:7px 5px;max-height:86vh;overflow-y:auto;background:var(--glass);
            border:1px solid var(--line);border-inline-end:0;border-radius:14px 0 0 14px;backdrop-filter:blur(16px);
            transition:transform .2s ease}
           #side.hide{transform:translateY(-50%) translateX(120%)}
           #side::-webkit-scrollbar{width:0}
-          .ico{width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:11px;
+          .ico{width:42px;height:42px;display:flex;align-items:center;justify-content:center;border-radius:11px;
            background:rgba(0,255,163,.05);border:1px solid var(--line);cursor:pointer;transition:.15s;color:var(--ink);flex:0 0 auto}
           .ico:active{transform:scale(.93)}
           .ico.on{background:rgba(0,255,163,.2);border-color:var(--neon);color:var(--neon);box-shadow:0 0 14px rgba(0,255,163,.3)}
-          .ico svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+          .ico svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+          .ico .sndOff{display:none}
+          .ico.mute .sndOn{display:none}
+          .ico.mute .sndOff{display:inline}
           #tab{position:fixed;top:50%;right:0;transform:translateY(-50%);z-index:31;width:22px;height:60px;
            background:var(--glass);border:1px solid var(--line);border-inline-end:0;border-radius:12px 0 0 12px;
            display:none;align-items:center;justify-content:center;color:var(--neon);font-size:13px;backdrop-filter:blur(16px)}
@@ -140,17 +152,25 @@ jobs:
            background:var(--glass);border:1px solid var(--neon);color:var(--neon);border-radius:999px;padding:7px 16px;
            font-size:11.5px;opacity:0;transition:opacity .25s;z-index:36;pointer-events:none}
           #toast.on{opacity:1}
+          @media (max-width:480px){.ico{width:40px;height:40px;border-radius:10px}#side{gap:4px;padding:6px 4px}}
+          @media (max-height:560px){.ico{width:34px;height:34px}#side{gap:3px;padding:5px 4px;max-height:92vh}.ico svg{width:16px;height:16px}}
           </style></head>
           <body>
-          <div id="screen"></div>
+          <div id="screen"><div id="stage"></div></div>
+          <div id="pan"></div>
           <div id="rc"></div>
           <div class="pill"><span class="dot" id="dot"></span><span id="st">غير متصل</span></div>
           <div id="side">
             <div class="ico" id="bKb" title="كيبورد"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></div>
             <div class="ico" id="bBtn" title="كليك شمال"><svg viewBox="0 0 24 24"><path d="M9 4h6a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4z"/><path d="M12 4v6"/></svg></div>
             <div class="ico" id="bDbl" title="دبل كليك"><svg viewBox="0 0 24 24"><path d="M8 4h4a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z"/><path d="M19 8v6M22 8v6"/></svg></div>
+            <div class="ico" id="bZin" title="تكبير"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.3-4.3M8 11h6M11 8v6"/></svg></div>
+            <div class="ico" id="bZout" title="تصغير"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.3-4.3M8 11h6"/></svg></div>
+            <div class="ico" id="bFit" title="إرجاع للمقاس الأصلي"><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></div>
+            <div class="ico" id="bPan" title="تحريك الشاشة"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-2.5 2.5M12 3l2.5 2.5M12 21l-2.5-2.5M12 21l2.5-2.5M3 12l2.5-2.5M3 12l2.5 2.5M21 12l-2.5-2.5M21 12l-2.5 2.5"/></svg></div>
+            <div class="ico" id="bSnd" title="الصوت"><svg class="sndOn" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><svg class="sndOff" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg></div>
             <div class="ico" id="bFull" title="ملء الشاشة"><svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></div>
-            <div class="ico" id="bSet" title="إعدادات"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2 2 2 0 1 1-4 0 1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15a2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 4.6a2 2 0 1 1 4 0 1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 11a2 2 0 1 1 0 4z"/></svg></div>
+            <div class="ico" id="bSet" title="إعدادات"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2 2 2 0 1 1-4 0 1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.9 2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 2.9-1.2 2 2 0 1 1 4 0 1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9 2 2 0 1 1 0 4 1.7 1.7 0 0 0-1.2 2.9z"/></svg></div>
             <div class="ico" id="bRe" title="إعادة اتصال"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></div>
             <div class="ico" id="bHide" title="إخفاء"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div>
           </div>
@@ -160,6 +180,7 @@ jobs:
             <div class="row"><span>ضغط</span><input id="comp" type="range" min="0" max="9" value="2"></div>
             <div class="row"><span>جودة الصورة</span><input id="qual" type="range" min="0" max="9" value="6"></div>
             <div class="row"><span>تحجيم تلقائي</span><input id="fit" type="checkbox" checked></div>
+            <div class="row"><span>تكبير</span><input id="zm" type="range" min="1" max="8" step="0.25" value="1"></div>
           </div>
           <div id="kbBar"><input id="kbIn" placeholder="اكتب هنا…" autocomplete="off" autocorrect="off" spellcheck="false"><button id="kbClose">إخفاء</button></div>
           <div id="toast"></div>
@@ -172,15 +193,15 @@ jobs:
           import RFB from './core/rfb.js';
           import Keyboard from './core/input/keyboard.js';
           const $=id=>document.getElementById(id);
-          const screenEl=$('screen'),splash=$('splash'),pw=$('pw'),go=$('go'),err=$('err'),
+          const screenEl=$('screen'),stage=$('stage'),splash=$('splash'),pw=$('pw'),go=$('go'),err=$('err'),
                 dot=$('dot'),st=$('st'),panel=$('panel'),rc=$('rc'),kbBar=$('kbBar'),kbIn=$('kbIn'),
-                side=$('side'),tab=$('tab'),toast=$('toast');
+                side=$('side'),tab=$('tab'),toast=$('toast'),panEl=$('pan'),fitBoxEl=$('fit'),zRange=$('zm');
           let rfb=null,kb=null,fitOn=true,rightMode=false;
           const WS=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/websockify';
 
           function setState(t,cls){st.textContent=t;dot.className='dot '+(cls||'')}
-          function say(t){toast.textContent=t;toast.classList.add('on');clearTimeout(say._t);say._t=setTimeout(()=>toast.classList.remove('on'),1200)}
-          function cv(){return screenEl.querySelector('canvas')}
+          function say(t){toast.textContent=t;toast.classList.add('on');clearTimeout(say._t);say._t=setTimeout(()=>toast.classList.remove('on'),1400)}
+          function cv(){return stage.querySelector('canvas')}
 
           function fire(type,x,y,button){
             const c=cv(); if(!c)return;
@@ -214,6 +235,161 @@ jobs:
             fire('mousedown',x,y,0);fire('mouseup',x,y,0);
             setTimeout(()=>{fire('mousedown',x,y,0);fire('mouseup',x,y,0)},120);
           };
+
+          /* ---------- zoom + pan ----------
+             The framebuffer is rendered into a stage element that is larger than the
+             viewport, and noVNC autoscales the canvas to that stage. Panning only
+             translates the stage, so the canvas keeps its own size and noVNC's
+             pointer maths (client -> canvas rect -> framebuffer pixel) stays exact. */
+          let zoom=1,panX=0,panY=0,panMode=false,dragging=null;
+          function fbSize(){const c=cv();return (c&&c.width&&c.height)?{w:c.width,h:c.height}:null}
+          function fitBox(){const f=fbSize();if(!f)return null;const s=Math.min(innerWidth/f.w,innerHeight/f.h);
+            return {w:f.w*s,h:f.h*s}}
+          function layout(){
+            const f=fbSize(); if(!f) return;
+            zoom=Math.max(1,Math.min(8,zoom));
+            const base=fitOn?fitBox():{w:f.w,h:f.h};
+            const w=Math.round(base.w*zoom), h=Math.round(base.h*zoom);
+            stage.style.width=w+'px'; stage.style.height=h+'px';
+            if(w<=innerWidth) panX=0; else panX=Math.min(0,Math.max(innerWidth-w,panX));
+            if(h<=innerHeight) panY=0; else panY=Math.min(0,Math.max(innerHeight-h,panY));
+            stage.style.transform='translate('+Math.round(panX)+'px,'+Math.round(panY)+'px)';
+            if(zRange&&Math.abs(+zRange.value-zoom)>0.01) zRange.value=zoom;
+            $('bZin').classList.toggle('on',zoom>1.01);
+            $('bZout').classList.toggle('on',zoom>1.01);
+          }
+          function zoomTo(z,px,py){
+            z=Math.max(1,Math.min(8,z));
+            const f=fbSize(); if(!f){zoom=z;return}
+            if(z>1.01&&!fitOn){fitOn=true;fitBoxEl.checked=true;if(rfb)rfb.scaleViewport=true}
+            if(px==null){px=innerWidth/2;py=innerHeight/2}
+            const base=fitOn?fitBox():{w:f.w,h:f.h};
+            const ox=(px-panX)/(base.w*zoom), oy=(py-panY)/(base.h*zoom);
+            zoom=z;
+            const w=Math.round(base.w*zoom), h=Math.round(base.h*zoom);
+            panX=Math.round(px-ox*w); panY=Math.round(py-oy*h);
+            layout();
+            if(Math.abs(zoom-1)<0.01) say('الحجم الأصلي');
+            else say('تكبير '+zoom.toFixed(2).replace(/\.?0+$/,'')+'×');
+          }
+          $('bZin').onclick=()=>zoomTo(zoom*1.5);
+          $('bZout').onclick=()=>zoomTo(zoom/1.5);
+          $('bFit').onclick=()=>{zoom=1;panX=0;panY=0;fitOn=true;fitBoxEl.checked=true;if(rfb)rfb.scaleViewport=true;layout();say('إرجاع للمقاس الأصلي')};
+          $('bPan').onclick=()=>{
+            panMode=!panMode;
+            panEl.classList.toggle('on',panMode);
+            $('bPan').classList.toggle('on',panMode);
+            if(panMode&&rightMode)toggleBtn();
+            say(panMode?'وضع التحريك: اسحب بإصبعك':'وضع اللمس العادي');
+          };
+          panEl.addEventListener('pointerdown',e=>{
+            e.preventDefault();
+            try{panEl.setPointerCapture(e.pointerId)}catch(_){}
+            dragging={x:e.clientX,y:e.clientY,px:panX,py:panY};
+          });
+          panEl.addEventListener('pointermove',e=>{
+            if(!dragging)return;
+            e.preventDefault();
+            panX=dragging.px+(e.clientX-dragging.x);
+            panY=dragging.py+(e.clientY-dragging.y);
+            layout();
+          });
+          const endDrag=e=>{dragging=null};
+          panEl.addEventListener('pointerup',endDrag);
+          panEl.addEventListener('pointercancel',endDrag);
+          zRange.oninput=e=>zoomTo(+e.target.value);
+          screenEl.addEventListener('wheel',e=>{
+            if(!(e.ctrlKey||zoom>1.01)) return;
+            e.preventDefault();
+            zoomTo(zoom*(e.deltaY<0?1.15:1/1.15),e.clientX,e.clientY);
+          },{passive:false});
+          addEventListener('resize',()=>{layout();if(rfb)rfb.scaleViewport=fitOn});
+          addEventListener('orientationchange',()=>setTimeout(()=>{layout();if(rfb)rfb.scaleViewport=fitOn},250));
+
+          /* ---------- audio ----------
+             PCM (48k stereo s16le) arrives over its own websocket from the runner's
+             PulseAudio null-sink monitor, and is scheduled into a WebAudio context with
+             a small jitter buffer. Sound is on by default, but the context is only
+             resumed from a real tap, so browsers never block it. */
+          const AIN=48000;
+          let actx=null,gain=null,playT=0,aws=null,sndOn=false,muted=false,rsPos=0,got=0,rx=0;
+          try{muted=localStorage.getItem('zdsnd')==='off'}catch(_){}
+          function sndUI(){
+            const b=$('bSnd');
+            b.classList.toggle('mute',muted||!sndOn);
+            b.classList.toggle('on',sndOn&&!muted);
+            b.title=(muted||!sndOn)?'تشغيل الصوت':'كتم الصوت';
+          }
+          function audioURL(){return (location.protocol==='https:'?'wss://':'ws://')+location.host+'/audio'}
+          function ensureCtx(){
+            if(actx) return actx;
+            try{actx=new (window.AudioContext||window.webkitAudioContext)({sampleRate:AIN,latencyHint:'interactive'})}
+            catch(e){try{actx=new (window.AudioContext||window.webkitAudioContext)()}catch(_){return null}}
+            gain=actx.createGain(); gain.gain.value=muted?0:1; gain.connect(actx.destination);
+            playT=0;
+            return actx;
+          }
+          function openAudio(){
+            if(aws&&(aws.readyState===0||aws.readyState===1))return;
+            try{aws=new WebSocket(audioURL())}catch(e){return}
+            aws.binaryType='arraybuffer';
+            aws.onopen=()=>{playT=0;rsPos=0};
+            aws.onmessage=e=>{if(e.data instanceof ArrayBuffer)pushPCM(e.data)};
+            aws.onclose=()=>{aws=null;if(sndOn&&rfb)setTimeout(()=>{if(sndOn&&rfb)openAudio()},2500)};
+            aws.onerror=()=>{try{aws.close()}catch(_){}};
+          }
+          function startSound(){
+            if(!ensureCtx())return;
+            if(actx.state==='suspended')actx.resume().catch(()=>{});
+            sndOn=true; sndUI(); openAudio();
+          }
+          function pushPCM(buf){
+            rx++;
+            if(!actx||muted||actx.state!=='running')return;
+            const src=new Int16Array(buf);
+            const n=src.length>>1;
+            if(!n)return;
+            const rate=actx.sampleRate;
+            let m=n,outL,outR;
+            if(Math.abs(rate-AIN)<1){
+              outL=new Float32Array(n); outR=new Float32Array(n);
+              for(let i=0;i<n;i++){outL[i]=src[i*2]/32768;outR[i]=src[i*2+1]/32768}
+            }else{
+              const step=AIN/rate;
+              m=Math.max(1,Math.floor((n-rsPos)/step));
+              outL=new Float32Array(m); outR=new Float32Array(m);
+              let p=rsPos;
+              for(let i=0;i<m;i++){
+                const j=Math.floor(p), f=p-j;
+                const a=j*2, b=Math.min(n-1,j+1)*2;
+                outL[i]=(src[a]*(1-f)+src[b]*f)/32768;
+                outR[i]=(src[a+1]*(1-f)+src[b+1]*f)/32768;
+                p+=step;
+              }
+              rsPos=p-n;
+            }
+            const now=actx.currentTime;
+            if(playT===0||playT<now+0.02||playT>now+0.6) playT=now+0.18;
+            const ab=actx.createBuffer(2,m,rate);
+            ab.copyToChannel(outL,0); ab.copyToChannel(outR,1);
+            const s=actx.createBufferSource();
+            s.buffer=ab; s.connect(gain);
+            s.start(playT);
+            playT+=m/rate;
+            got+=m;
+          }
+          $('bSnd').onclick=()=>{
+            if(!sndOn){startSound();muted=false}
+            else{muted=!muted}
+            if(gain)gain.gain.value=muted?0:1;
+            try{localStorage.setItem('zdsnd',muted?'off':'on')}catch(_){}
+            sndUI();
+            say(muted?'الصوت مكتوم':'الصوت شغال');
+          };
+          sndUI();
+
+          /* first real tap anywhere turns the sound on (covers ?pw= auto-connect) */
+          addEventListener('pointerdown',()=>{if(!sndOn)startSound()},{capture:true,once:false});
 
           // keyboard: diff-based so it works with any mobile keyboard / language
           const SP={Enter:0xff0d,Tab:0xff09,Backspace:0xff08,Escape:0xff1b,Delete:0xffff,
@@ -254,19 +430,27 @@ jobs:
             err.textContent='';go.disabled=true;setState('بيتصل…','wait');
             const target=document.createElement('div');
             target.style.cssText='width:100%;height:100%';
-            screenEl.innerHTML='';screenEl.appendChild(target);
+            stage.innerHTML='';stage.appendChild(target);
             try{rfb=new RFB(target,WS,{credentials:{password:password||''},shared:true,wsProtocols:['binary']})}
             catch(e){err.textContent='خطأ: '+e.message;go.disabled=false;return}
             rfb.scaleViewport=fitOn;rfb.resizeSession=true;rfb.background='#000';
             rfb.compressionLevel=+$('comp').value;rfb.qualityLevel=+$('qual').value;
             try{kb=new Keyboard(rfb);kb.grab()}catch(e){console.warn('kb',e)}
-            rfb.addEventListener('connect',()=>{splash.style.display='none';go.disabled=false;setState('متصل','on')});
+            rfb.addEventListener('connect',()=>{
+              splash.style.display='none';go.disabled=false;setState('متصل','on');
+              setTimeout(()=>{layout();if(rfb)rfb.scaleViewport=true},60);
+              if(sndOn)openAudio();
+            });
             rfb.addEventListener('disconnect',e=>{setState('انقطع','');rfb=null;go.disabled=false;
               splash.style.display='flex';err.textContent=(e.detail&&e.detail.clean)?'انتهت الجلسة':'انقطع الاتصال'});
             rfb.addEventListener('credentialsrequired',()=>{splash.style.display='flex';err.textContent='محتاج كلمة السر'});
             rfb.addEventListener('securityfailure',()=>{splash.style.display='flex';err.textContent='كلمة السر غلط'});
           }
-          go.onclick=()=>{if(!pw.value){err.textContent='اكتب كلمة السر';return}connect(pw.value)};
+          go.onclick=()=>{
+            if(!pw.value){err.textContent='اكتب كلمة السر';return}
+            startSound();          /* inside the tap, so the browser allows audio */
+            connect(pw.value);
+          };
           pw.addEventListener('keydown',e=>{if(e.key==='Enter')go.click()});
 
           $('bKb').onclick=()=>{kbBar.classList.toggle('on');$('bKb').classList.toggle('on',kbBar.classList.contains('on'));if(kbBar.classList.contains('on'))kbIn.focus()};
@@ -280,14 +464,380 @@ jobs:
           tab.onclick=()=>{side.classList.remove('hide');tab.classList.remove('on')};
           $('comp').oninput=e=>{if(rfb)rfb.compressionLevel=+e.target.value};
           $('qual').oninput=e=>{if(rfb)rfb.qualityLevel=+e.target.value};
-          $('fit').onchange=e=>{fitOn=e.target.checked;if(rfb)rfb.scaleViewport=fitOn};
+          $('fit').onchange=e=>{fitOn=e.target.checked;if(rfb)rfb.scaleViewport=fitOn;if(!fitOn)zoom=1;layout()};
+
+          window.__desk={zoom:()=>zoom,pan:()=>({x:panX,y:panY}),frames:()=>got,rx:()=>rx,gain:()=>gain?gain.gain.value:-1,actx:()=>actx?actx.state:'none',
+            muted:()=>muted,snd:()=>sndOn,clicks:()=>rfb&&rfb.clicks?rfb.clicks:[]};
 
           const q=new URLSearchParams(location.search);
-          if(q.get('pw')){pw.value=q.get('pw');connect(q.get('pw'))}
+          if(q.get('pw')){pw.value=q.get('pw');connect(q.get('pw'));setTimeout(()=>say('اضغط على الشاشة لتفعيل الصوت'),900)}
           </script>
           </body></html>
           HTMLEOF
           wc -c ~/webroot/index.html
+
+      - name: Write audio bridge
+        run: |
+          cat > ~/audiosrv.py <<'PYAUDIO'
+          #!/usr/bin/env python3
+          """Desk audio bridge for the headless runner.
+
+          PulseAudio's null-sink monitor is captured as raw PCM (48 kHz stereo s16le,
+          20 ms frames) and broadcast to every viewer page over its own websocket at
+          /audio. Everything else on the port is proxied to websockify, which still
+          serves the noVNC viewer and the VNC stream itself.
+
+          Endpoints:
+            /audio       websocket, binary frames of PCM
+            /audio-stat  small JSON health/counter blob
+            *            proxied to websockify (static files + /websockify)
+          """
+          import base64
+          import hashlib
+          import json
+          import os
+          import queue
+          import select
+          import shutil
+          import socket
+          import socketserver
+          import struct
+          import subprocess
+          import threading
+          import time
+
+          WEBROOT = os.path.join(os.path.expanduser("~"), "webroot")
+          LISTEN = int(os.environ.get("DESK_LISTEN_PORT", "8080"))
+          BACKEND = int(os.environ.get("DESK_VNC_WS_PORT", "5901"))
+          MONITOR = os.environ.get("DESK_MONITOR", "desk.monitor")
+          RATE = 48000
+          CH = 2
+          FRAME = 1920                      # samples per channel == 20 ms
+          FRAME_BYTES = FRAME * CH * 2
+
+          stats = {
+              "frames_captured": 0,
+              "frames_sent": 0,
+              "bytes_sent": 0,
+              "clients": 0,
+              "capture_restarts": 0,
+              "capture_ok": False,
+              "started": int(time.time()),
+          }
+          lock = threading.Lock()
+          clients = set()
+
+
+          class Client:
+              __slots__ = ("sock", "q", "dead")
+
+              def __init__(self, sock):
+                  self.sock = sock
+                  self.q = queue.Queue(maxsize=60)      # ~1.2 s of slack
+                  self.dead = False
+
+
+          # ---------------------------------------------------------------- websocket
+          WS_GUID = b"258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+
+
+          def parse_headers(head):
+              hdrs = {}
+              for line in head.split(b"\r\n")[1:]:
+                  if b":" in line:
+                      k, v = line.split(b":", 1)
+                      hdrs[k.strip().lower().decode("latin-1")] = v.strip().decode("latin-1")
+              return hdrs
+
+
+          def ws_handshake(conn, head):
+              hdrs = parse_headers(head)
+              key = hdrs.get("sec-websocket-key")
+              if not key:
+                  return False
+              acc = base64.b64encode(hashlib.sha1(key.encode("latin-1") + WS_GUID).digest()).decode()
+              resp = (
+                  "HTTP/1.1 101 Switching Protocols\r\n"
+                  "Upgrade: websocket\r\n"
+                  "Connection: Upgrade\r\n"
+                  "Sec-WebSocket-Accept: " + acc + "\r\n"
+              )
+              proto = hdrs.get("sec-websocket-protocol")
+              if proto:
+                  resp += "Sec-WebSocket-Protocol: " + proto.split(",")[0].strip() + "\r\n"
+              resp += "\r\n"
+              conn.sock.sendall(resp.encode("latin-1"))
+              return True
+
+
+          def ws_frame(payload, opcode=0x2):
+              n = len(payload)
+              if n < 126:
+                  head = struct.pack("!BB", 0x80 | opcode, n)
+              elif n < 65536:
+                  head = struct.pack("!BBH", 0x80 | opcode, 126, n)
+              else:
+                  head = struct.pack("!BBQ", 0x80 | opcode, 127, n)
+              return head + payload
+
+
+          def ws_send(cl, payload, opcode=0x2):
+              cl.sock.sendall(ws_frame(payload, opcode))
+
+
+          def ws_reader(cl):
+              """Drain the client side: close frames, pings, and anything it sends."""
+              buf = b""
+              sock = cl.sock
+              try:
+                  while not cl.dead:
+                      d = sock.recv(4096)
+                      if not d:
+                          break
+                      buf += d
+                      while len(buf) >= 2:
+                          b1, b2 = buf[0], buf[1]
+                          opcode = b1 & 0x0F
+                          masked = b2 & 0x80
+                          ln = b2 & 0x7F
+                          off = 2
+                          if ln == 126:
+                              if len(buf) < 4:
+                                  break
+                              ln = struct.unpack("!H", buf[2:4])[0]
+                              off = 4
+                          elif ln == 127:
+                              if len(buf) < 10:
+                                  break
+                              ln = struct.unpack("!Q", buf[2:10])[0]
+                              off = 10
+                          if masked:
+                              if len(buf) < off + 4 + ln:
+                                  break
+                              mask = buf[off:off + 4]
+                              payload = bytes(buf[off + 4:off + 4 + ln])
+                              payload = bytes(payload[i] ^ mask[i % 4] for i in range(ln))
+                              off += 4
+                          else:
+                              if len(buf) < off + ln:
+                                  break
+                              payload = bytes(buf[off:off + ln])
+                          buf = buf[off + ln:]
+                          if opcode == 0x8:
+                              cl.dead = True
+                              return
+                          if opcode == 0x9:
+                              try:
+                                  ws_send(cl, payload, 0xA)
+                              except OSError:
+                                  cl.dead = True
+                                  return
+              except OSError:
+                  pass
+              cl.dead = True
+
+
+          def serve_audio(conn, head):
+              if not ws_handshake(conn, head):
+                  return
+              cl = Client(conn.sock)
+              with lock:
+                  clients.add(cl)
+                  stats["clients"] = len(clients)
+              threading.Thread(target=ws_reader, args=(cl,), daemon=True).start()
+              try:
+                  while not cl.dead:
+                      try:
+                          data = cl.q.get(timeout=15)
+                      except queue.Empty:
+                          ws_send(cl, b"", 0x9)         # keepalive ping through the tunnel
+                          continue
+                      ws_send(cl, data)
+                      with lock:
+                          stats["frames_sent"] += 1
+                          stats["bytes_sent"] += len(data)
+              except OSError:
+                  pass
+              finally:
+                  cl.dead = True
+                  with lock:
+                      clients.discard(cl)
+                      stats["clients"] = len(clients)
+
+
+          # ------------------------------------------------------------------ capture
+          def broadcast(data):
+              with lock:
+                  targets = list(clients)
+              for c in targets:
+                  try:
+                      if c.q.full():
+                          try:
+                              c.q.get_nowait()
+                          except queue.Empty:
+                              pass
+                      c.q.put_nowait(data)
+                  except Exception:
+                      pass
+
+
+          def capture_loop():
+              while True:
+                  proc = None
+                  try:
+                      if shutil.which("parec"):
+                          cmd = ["parec", "--format=s16le", "--rate=%d" % RATE,
+                                 "--channels=%d" % CH, "--device=" + MONITOR,
+                                 "--latency-msec=40", "--raw"]
+                      else:
+                          cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error",
+                                 "-f", "pulse", "-i", MONITOR, "-ac", str(CH),
+                                 "-ar", str(RATE), "-f", "s16le", "-"]
+                      proc = subprocess.Popen(cmd, stdout=subprocess.PIPE,
+                                              stderr=subprocess.DEVNULL)
+                      while True:
+                          data = proc.stdout.read(FRAME_BYTES)
+                          if not data or len(data) < FRAME_BYTES:
+                              break
+                          with lock:
+                              stats["frames_captured"] += 1
+                              stats["capture_ok"] = True
+                          broadcast(data)
+                  except Exception:
+                      pass
+                  with lock:
+                      stats["capture_ok"] = False
+                      stats["capture_restarts"] += 1
+                  if proc is not None:
+                      try:
+                          proc.kill()
+                      except Exception:
+                          pass
+                  time.sleep(1.5)
+
+
+          # ------------------------------------------------------------------- proxy
+          def splice(client, upstream):
+              socks = [client, upstream]
+              idle = 0
+              while True:
+                  try:
+                      r, _, _ = select.select(socks, [], [], 60)
+                  except (OSError, ValueError):
+                      return
+                  if not r:
+                      idle += 1
+                      if idle > 30:
+                          return
+                      continue
+                  idle = 0
+                  for s in r:
+                      try:
+                          d = s.recv(65536)
+                      except OSError:
+                          return
+                      if not d:
+                          return
+                      try:
+                          (upstream if s is client else client).sendall(d)
+                      except OSError:
+                          return
+
+
+          def proxy(conn, head):
+              up = socket.create_connection(("127.0.0.1", BACKEND), timeout=10)
+              up.settimeout(None)
+              conn.sock.settimeout(None)
+              payload = head + b"\r\n\r\n" + conn.buf
+              conn.buf = b""
+              up.sendall(payload)
+              splice(conn.sock, up)
+              try:
+                  up.close()
+              except OSError:
+                  pass
+
+
+          # ------------------------------------------------------------------ server
+          class Conn:
+              def __init__(self, sock):
+                  self.sock = sock
+                  self.buf = b""
+
+              def read_head(self, limit=65536):
+                  while b"\r\n\r\n" not in self.buf:
+                      try:
+                          d = self.sock.recv(4096)
+                      except OSError:
+                          return None
+                      if not d:
+                          return None
+                      self.buf += d
+                      if len(self.buf) > limit:
+                          return None
+                  head, _, rest = self.buf.partition(b"\r\n\r\n")
+                  self.buf = rest
+                  return head
+
+
+          class Handler(socketserver.BaseRequestHandler):
+              def handle(self):
+                  conn = Conn(self.request)
+                  try:
+                      self.request.settimeout(30)
+                      head = conn.read_head()
+                      if not head:
+                          return
+                      first = head.split(b"\r\n", 1)[0].decode("latin-1")
+                      parts = first.split(" ")
+                      path = parts[1] if len(parts) > 1 else "/"
+                      base = path.split("?")[0].rstrip("/") or "/"
+                      hdrs = parse_headers(head)
+                      upgrade = hdrs.get("upgrade", "").lower() == "websocket"
+                      if base == "/audio" and upgrade:
+                          self.request.settimeout(None)
+                          serve_audio(conn, head)
+                          return
+                      if base in ("/audio-stat", "/audio/stat"):
+                          with lock:
+                              body = dict(stats)
+                          body["ok"] = True
+                          data = json.dumps(body).encode()
+                          self.request.sendall(
+                              b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n"
+                              b"Cache-Control: no-store\r\nContent-Length: " +
+                              str(len(data)).encode() + b"\r\nConnection: close\r\n\r\n" + data)
+                          return
+                      self.request.settimeout(None)
+                      proxy(conn, head)
+                  except Exception:
+                      pass
+                  finally:
+                      try:
+                          self.request.close()
+                      except OSError:
+                          pass
+
+
+          class Server(socketserver.ThreadingTCPServer):
+              allow_reuse_address = True
+              daemon_threads = True
+              request_queue_size = 64
+
+
+          def main():
+              threading.Thread(target=capture_loop, daemon=True).start()
+              srv = Server(("0.0.0.0", LISTEN), Handler)
+              print("desk audio bridge on :%d -> websockify :%d, monitor %s" % (LISTEN, BACKEND, MONITOR),
+                    flush=True)
+              srv.serve_forever()
+
+
+          if __name__ == "__main__":
+              main()
+          PYAUDIO
+          python3 -c "import ast,sys;ast.parse(open('$HOME/audiosrv.py').read());print('audiosrv.py syntax ok')"
+          wc -l ~/audiosrv.py
 
       - name: Write wallpaper
         run: |
@@ -303,6 +853,27 @@ jobs:
         run: |
           set -e
           export DISPLAY=:1
+          # ---- sound: the runner has no card, so every app plays into a null sink
+          # and the viewer streams that sink's monitor. ----
+          export XDG_RUNTIME_DIR=$HOME/.run
+          mkdir -p "$XDG_RUNTIME_DIR"; chmod 700 "$XDG_RUNTIME_DIR"
+          export PULSE_RUNTIME_PATH=$XDG_RUNTIME_DIR/pulse
+          export PULSE_SERVER=unix:$XDG_RUNTIME_DIR/pulse/native
+          export PULSE_SINK=desk
+          pulseaudio -n --daemonize=yes --exit-idle-time=-1 --disallow-exit \
+            --load="module-null-sink sink_name=desk sink_properties=device.description=Desk" \
+            --load="module-native-protocol-unix socket=$XDG_RUNTIME_DIR/pulse/native auth-anonymous=1" \
+            > pulse.log 2>&1 || true
+          sleep 2
+          pactl set-default-sink desk >/dev/null 2>&1 || true
+          pactl list short sinks >> pulse.log 2>&1 || true
+          printf 'PULSE_SERVER=%s\nPULSE_SINK=desk\nPULSE_RUNTIME_PATH=%s\nXDG_RUNTIME_DIR=%s\n' \
+            "$PULSE_SERVER" "$PULSE_RUNTIME_PATH" "$XDG_RUNTIME_DIR" >> "$GITHUB_ENV"
+          # shells and desktop apps started later must find the same sink
+          for f in "$HOME/.profile" "$HOME/.bashrc"; do
+            grep -q 'PULSE_SERVER' "$f" 2>/dev/null || printf 'export XDG_RUNTIME_DIR=%s\nexport PULSE_SERVER=unix:%s/pulse/native\nexport PULSE_SINK=desk\n' \
+              "$XDG_RUNTIME_DIR" "$XDG_RUNTIME_DIR" >> "$f"
+          done
           PASS=$(openssl rand -base64 9 | tr -d '/+=' | head -c 10)
           echo "VNCPASS=$PASS" >> $GITHUB_ENV
           mkdir -p ~/.vnc
@@ -396,8 +967,13 @@ jobs:
           sleep 2
           nohup x11vnc -display :1 -rfbauth ~/.vnc/passwd -forever -shared -noxdamage -rfbport 5900 > vnc.log 2>&1 &
           sleep 3
-          nohup websockify --web "$HOME/webroot" 8080 localhost:5900 > ws.log 2>&1 &
+          nohup websockify --web "$HOME/webroot" 127.0.0.1:5901 localhost:5900 > ws.log 2>&1 &
           sleep 3
+          # :8080 is the audio bridge; it proxies everything except /audio to websockify
+          nohup python3 "$HOME/audiosrv.py" > audio.log 2>&1 &
+          sleep 3
+          curl -s http://127.0.0.1:8080/audio-stat || true
+          echo
           { google-chrome --version 2>&1; code --version 2>&1 | head -1; xfce4-terminal --version 2>&1 | head -1; } > ~/webroot/apps.txt || true
           sleep 2
           sleep 2
@@ -407,23 +983,125 @@ jobs:
           curl -s -o /dev/null -w "index=%{http_code}\n" http://127.0.0.1:8080/
           curl -s -o /dev/null -w "rfb=%{http_code}\n" http://127.0.0.1:8080/core/rfb.js
           curl -s -o /dev/null -w "kbd=%{http_code}\n" http://127.0.0.1:8080/core/input/keyboard.js
-          ss -ltn | grep -E ':5900|:8080'
+          curl -s http://127.0.0.1:8080/audio-stat || true
+          echo
+          ss -ltn | grep -E ':5900|:5901|:8080'
 
       - name: Tunnel
         run: |
           set -e
           curl -sL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -o cloudflared
           chmod +x cloudflared
-          nohup ./cloudflared tunnel --url http://127.0.0.1:8080 --no-autoupdate > tunnel.log 2>&1 &
           URL=""
-          for i in $(seq 1 45); do
-            URL=$(grep -oE 'https://[A-Za-z0-9.-]+\.trycloudflare\.com' tunnel.log | head -1 || true)
-            [ -n "$URL" ] && break
+          for attempt in 1 2 3 4 5; do
+            pkill -f "cloudflared tunnel" 2>/dev/null || true
             sleep 2
+            : > tunnel.log
+            nohup ./cloudflared tunnel --url http://127.0.0.1:8080 --no-autoupdate > tunnel.log 2>&1 &
+            for i in $(seq 1 20); do
+              URL=$(grep -oE 'https://[A-Za-z0-9.-]+\.trycloudflare\.com' tunnel.log | head -1 || true)
+              [ -n "$URL" ] && break
+              grep -q "status 429" tunnel.log && break
+              sleep 2
+            done
+            [ -n "$URL" ] && break
+            echo "tunnel attempt $attempt failed"; tail -3 tunnel.log || true
+            sleep 15
           done
           if [ -z "$URL" ]; then echo "no url"; cat tunnel.log; exit 1; fi
           printf "URL=%s\nPASS=%s\nLINK=%s/?pw=%s\n" "$URL" "$VNCPASS" "$URL" "$VNCPASS" > desk.txt
           cat desk.txt
+
+      - name: Self-test (audio + zoom)
+        if: ${{ inputs.selftest }}
+        run: |
+          set -x
+          export DISPLAY=:1
+          # 440 Hz tone: a plain desktop app playing into the sink
+          python3 - <<'WAV'
+          import math, struct, wave
+          def make(path, freq, secs=4):
+              rate = 48000
+              w = wave.open(path, 'wb')
+              w.setnchannels(2); w.setsampwidth(2); w.setframerate(rate)
+              buf = bytearray()
+              for i in range(rate * secs):
+                  v = int(9000 * math.sin(2 * math.pi * freq * i / rate))
+                  buf += struct.pack('<hh', v, v)
+              w.writeframes(bytes(buf)); w.close()
+              print('wrote', path, len(buf))
+          make('/home/runner/tone.wav', 440.0)
+          make('/home/runner/webroot/tone660.wav', 660.0)
+          WAV
+          # 660 Hz tone in a page, so audio from Chrome is distinguishable from the desktop app
+          cat > /home/runner/webroot/audiotest.html <<'AUD'
+          <!doctype html><meta charset="utf-8"><title>audio test</title>
+          <body style="background:#0b1a14;color:#00ffa3;font:20px system-ui;padding:24px">
+          <audio id="a" src="tone660.wav" autoplay loop></audio>
+          <p id="s">starting…</p>
+          <script>const a=document.getElementById('a');
+          a.play().then(()=>{document.getElementById('s').textContent='playing 660Hz'})
+                   .catch(e=>{document.getElementById('s').textContent='blocked: '+e});</script>
+          AUD
+          nohup google-chrome --no-first-run --no-default-browser-check --disable-dev-shm-usage \
+            --autoplay-policy=no-user-gesture-required --user-data-dir=$HOME/.chrome-audiotest \
+            --start-fullscreen http://127.0.0.1:8080/audiotest.html > chrome-audio.log 2>&1 &
+          # keep both sources playing for 15 minutes so the path can be checked from outside
+          nohup bash -c 'for i in $(seq 1 220); do paplay /home/runner/tone.wav; done' > tone.log 2>&1 &
+          # a window that prints where clicks land: proves zoomed pointer accuracy
+          nohup bash -c 'xev -geometry 700x500+600+300 2>&1 | grep --line-buffered ButtonPress > /home/runner/xev.log' > /dev/null 2>&1 &
+          nohup bash -c 'while true; do cp /home/runner/xev.log /home/runner/webroot/xev.txt 2>/dev/null; sleep 3; done' > /dev/null 2>&1 &
+          sleep 8
+          now=$(date +%s)
+          printf '{"tone_start":%s,"tone_end":%s,"monitor":"desk.monitor","run":"%s"}\n' \
+            "$now" "$((now + 880))" "$GITHUB_RUN_ID" > /home/runner/webroot/selftest.json
+          cat /home/runner/webroot/selftest.json
+          pactl list short sink-inputs | tee /home/runner/webroot/sink-inputs.txt
+          # what the viewer page carries
+          page=$(curl -s http://127.0.0.1:8080/)
+          for id in stage bZin bZout bFit bPan bSnd; do
+            if echo "$page" | grep -q "id=\"$id\""; then echo "control $id OK"; else echo "control $id MISSING"; fi
+          done | tee /home/runner/webroot/selftest.txt
+          # and 6 s of frames off the audio channel, measured locally
+          python3 - >> /home/runner/webroot/selftest.txt 2>&1 <<'WSCHK'
+          import base64, math, os, socket, struct, time
+          key = base64.b64encode(os.urandom(16)).decode()
+          s = socket.create_connection(("127.0.0.1", 8080), timeout=10)
+          s.sendall(("GET /audio HTTP/1.1\r\nHost: 127.0.0.1\r\nUpgrade: websocket\r\n"
+                     "Connection: Upgrade\r\nSec-WebSocket-Key: %s\r\n"
+                     "Sec-WebSocket-Version: 13\r\n\r\n" % key).encode())
+          buf = b""
+          while b"\r\n\r\n" not in buf:
+              buf += s.recv(4096)
+          head, _, buf = buf.partition(b"\r\n\r\n")
+          print("handshake", head.split(b"\r\n")[0].decode())
+          frames = 0; pcm = bytearray(); t0 = time.time(); s.settimeout(6)
+          while time.time() - t0 < 6:
+              while len(buf) < 2:
+                  buf += s.recv(65536)
+              b1, b2 = buf[0], buf[1]; ln = b2 & 0x7F; off = 2
+              if ln == 126:
+                  while len(buf) < 4: buf += s.recv(65536)
+                  ln = struct.unpack("!H", buf[2:4])[0]; off = 4
+              while len(buf) < off + ln:
+                  buf += s.recv(65536)
+              if (b1 & 0x0F) == 2:
+                  frames += 1; pcm += buf[off:off + ln]
+              buf = buf[off + ln:]
+          el = time.time() - t0
+          n = len(pcm) // 2
+          vals = struct.unpack("<%dh" % n, bytes(pcm[:n * 2]))[0::2]
+          rms = math.sqrt(sum(v * v for v in vals) / max(1, len(vals))) / 32768.0
+          def tone(freq, rate=48000):
+              w = 2 * math.pi * freq / rate; c = 2 * math.cos(w); s1 = s2 = 0.0
+              for v in vals[:48000]:
+                  s0 = v / 32768.0 + c * s1 - s2; s2, s1 = s1, s0
+              return math.sqrt(abs(s1 * s1 + s2 * s2 - c * s1 * s2)) / max(1, min(len(vals), 48000))
+          print("audio frames=%d in %.2fs (%.1f/s) bytes=%d" % (frames, el, frames / el, len(pcm)))
+          print("audio rms=%.4f peak=%.4f" % (rms, max(abs(v) for v in vals) / 32768.0))
+          print("tone 440Hz=%.5f 660Hz=%.5f" % (tone(440.0), tone(660.0)))
+          WSCHK
+          cat /home/runner/webroot/selftest.txt
 
       - name: Publish
         uses: actions/upload-artifact@v4
@@ -434,13 +1112,21 @@ jobs:
 
       - name: Keep alive
         run: |
-          # Hard cap: never run longer than 180 minutes, whatever the app asks for.
-          mins=$(python3 -c "print(min(180, max(1, int(float('${{ inputs.hours }}')*60))))")
+          # Hard cap: never run longer than 300 minutes, whatever the app asks for.
+          mins=$(python3 -c "print(min(300, max(1, int(float('${{ inputs.hours }}')*60))))")
           echo "keep-alive for $mins minutes"
           for i in $(seq 1 $mins); do
             sleep 60
             if ! pgrep -x Xvfb >/dev/null; then nohup Xvfb :1 -screen 0 1920x1080x24 -ac +extension GLX +render -noreset > xvfb.log 2>&1 & sleep 3; fi
             if ! pgrep -x x11vnc >/dev/null; then nohup x11vnc -display :1 -rfbauth ~/.vnc/passwd -forever -shared -noxdamage -rfbport 5900 > vnc.log 2>&1 & sleep 2; fi
-            if ! pgrep -f websockify >/dev/null; then nohup websockify --web "$HOME/webroot" 8080 localhost:5900 > ws.log 2>&1 & sleep 2; fi
+            if ! pgrep -f websockify >/dev/null; then nohup websockify --web "$HOME/webroot" 127.0.0.1:5901 localhost:5900 > ws.log 2>&1 & sleep 2; fi
+            if ! pgrep -f audiosrv >/dev/null; then nohup python3 "$HOME/audiosrv.py" > audio.log 2>&1 & sleep 2; fi
+            if ! pactl info >/dev/null 2>&1; then
+              pulseaudio -n --daemonize=yes --exit-idle-time=-1 --disallow-exit \
+                --load="module-null-sink sink_name=desk sink_properties=device.description=Desk" \
+                --load="module-native-protocol-unix socket=$PULSE_RUNTIME_PATH/native auth-anonymous=1" > pulse.log 2>&1 || true
+              sleep 2
+              pactl set-default-sink desk >/dev/null 2>&1 || true
+            fi
             if ! pgrep -f "cloudflared tunnel" >/dev/null; then nohup ./cloudflared tunnel --url http://127.0.0.1:8080 --no-autoupdate > tunnel.log 2>&1 & sleep 10; fi
           done
