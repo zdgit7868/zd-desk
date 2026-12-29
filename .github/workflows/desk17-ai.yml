@@ -1,4 +1,4 @@
-# zdesk-workflow-version: 3
+# zdesk-workflow-version: 4
 name: zr-desk17-ai
 run-name: zd-desk ai ${{ inputs.name }}
 # The AI chat session: the same relay, the same readiness gate and the same 300-minute
@@ -200,7 +200,7 @@ jobs:
         if [ -z "$URL" ]; then echo "tunnel did not open"; exit 1; fi
         # This repository is public, so every line this job prints is public too: the
         # link and the password go into desk.txt and nowhere else.
-        STABLE="https://zdbackup.alwaysdata.net/${DEVNAME}/?pw=${VNCPASS}"
+        STABLE="https://zdbackup.alwaysdata.net/zrelay2/${DEVNAME}/?pw=${VNCPASS}"
         printf "MODE=ai\nURL=%s\nPASS=%s\nLINK=%s\nSTABLE=%s\nENDS=%s\nMODEL=%s\nTOKS=%s\nREADY=0\nREASON=not checked yet\n" \
           "$URL" "$VNCPASS" "$STABLE" "$STABLE" "$ENDS" "ZD-1" "${MODEL_TOKS:-0}" > desk.txt
         echo "desk.txt written"
@@ -222,7 +222,7 @@ jobs:
         fi
         # The agent source travels inside this workflow, so the repo needs nothing but this file.
         echo "$AGENT_B64" | base64 -d > agent.js
-        RELAY_URL=wss://zdbackup.alwaysdata.net/${DEVNAME} \
+        RELAY_URL=wss://zdbackup.alwaysdata.net/zrelay2/${DEVNAME} \
         RELAY_TOKEN="$RELAY_TOKEN" \
         RELAY_NAME="${DEVNAME}" \
         LOCAL_PORT=8080 \
@@ -253,7 +253,7 @@ jobs:
         READY=0
         CODE=000
         for i in $(seq 1 12); do
-          CODE=$(curl -s -o /tmp/ready.html -m 10 -w '%{http_code}' "https://zdbackup.alwaysdata.net/${DEVNAME}/?pw=${VNCPASS}" || echo 000)
+          CODE=$(curl -s -o /tmp/ready.html -m 10 -w '%{http_code}' "https://zdbackup.alwaysdata.net/zrelay2/${DEVNAME}/?pw=${VNCPASS}" || echo 000)
           if [ "$CODE" = "200" ] && grep -q 'zd-app' /tmp/ready.html 2>/dev/null; then READY=1; break; fi
           echo "readiness probe $i: http $CODE"
           sleep 5
@@ -296,7 +296,7 @@ jobs:
             raw = socket.create_connection((host, 443), timeout=15)
             s = ssl.create_default_context().wrap_socket(raw, server_hostname=host)
             key = base64.b64encode(os.urandom(16)).decode()
-            s.sendall(("GET /%s/ws?pw=%s HTTP/1.1\r\nHost: %s\r\nUpgrade: websocket\r\n"
+            s.sendall(("GET /zrelay2/%s/ws?pw=%s HTTP/1.1\r\nHost: %s\r\nUpgrade: websocket\r\n"
                        "Connection: Upgrade\r\nSec-WebSocket-Key: %s\r\n"
                        "Sec-WebSocket-Version: 13\r\n\r\n" % (name, pw, host, key)).encode())
             head = b""
@@ -404,7 +404,7 @@ jobs:
           [ -f "$RUNNER_TEMP/agent-replaced" ] && return 0
           pgrep -f "node agent.js" >/dev/null && return 0
           [ -z "${RELAY_TOKEN:-}" ] && return 0
-          ( cd "$RUNNER_TEMP" && RELAY_URL=wss://zdbackup.alwaysdata.net/${DEVNAME} \
+          ( cd "$RUNNER_TEMP" && RELAY_URL=wss://zdbackup.alwaysdata.net/zrelay2/${DEVNAME} \
               RELAY_TOKEN="$RELAY_TOKEN" RELAY_NAME="${DEVNAME}" LOCAL_PORT=8080 \
               AGENT_REPLACED_FILE="$RUNNER_TEMP/agent-replaced" \
               nohup node agent.js >> agent.log 2>&1 & )
