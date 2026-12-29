@@ -1,0 +1,436 @@
+# zdesk-workflow-version: 3
+name: zr-desk17-ai
+run-name: zd-desk ai ${{ inputs.name }}
+# The AI chat session: the same relay, the same readiness gate and the same 300-minute
+# cap as a desktop session, but the thing behind the link is a chat page talking to a
+# local model instead of a remote desktop. It needs nothing set up by hand: one secret
+# (RELAY_TOKEN), which the app writes into the repository it creates.
+on:
+  workflow_dispatch:
+    inputs:
+      hours:
+        description: hours
+        required: false
+        default: '5'
+      name:
+        description: this device's AI relay name, always ending in -ai; required
+        required: true
+        default: ''
+      pass:
+        description: this device's session password
+        required: false
+        default: ''
+concurrency:
+  group: zr-desk17-ai-${{ inputs.name || 'zddeskai' }}-${{ github.run_id }}
+  cancel-in-progress: false
+jobs:
+  chat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    permissions:
+      contents: read
+      packages: read
+    env:
+      RELAY_PASSWORD: ${{ secrets.RELAY_PASSWORD }}
+      DEV_NAME: ${{ inputs.name }}
+      DEV_PASS: ${{ inputs.pass }}
+      AGENT_B64: IyEvdXNyL2Jpbi9lbnYgbm9kZQovKioKICogU2NyZWVuTGluayByZWxheSBhZ2VudCBmb3IgWkQtREVTSy4KICoKICogRGlhbHMgT1VUIHRvIHRoZSByZWxheSBhbmQgaG9sZHMgb25lIFdlYlNvY2tldCwgc28gdGhlIGJyb3dzZXIncyBhZGRyZXNzIGlzIHRoZSByZWxheSdzIG93bgogKiBkb21haW4gYW5kIG5ldmVyIGNoYW5nZXMgd2l0aCB0aGUgc2Vzc2lvbi4gRXZlcnkgYnJvd3NlciByZXF1ZXN0IGFycml2ZXMgZG93biB0aGF0IHNvY2tldCBhbmQKICogaXMgZm9yd2FyZGVkIHRvIHRoZSBsb2NhbCBkZXNrdG9wIHNlcnZlciwgSFRUUCBhbmQgV2ViU29ja2V0IGFsaWtlLgogKgogKiBQcm90b2NvbDogdG9vbHMvcmVsYXkvUFJPVE9DT0wubWQgKHYxKS4KICoKICogRW52OgogKiAgIFJFTEFZX1VSTCAgICAgd3NzOi8vPGhvc3Q+LzxuYW1lPiAgIChhZ2VudCBiYXNlLCAvYWdlbnQgaXMgYXBwZW5kZWQpCiAqICAgUkVMQVlfVE9LRU4gICBiZWFyZXIgdG9rZW4gICAgICAgICAgKHJlcG8gc2VjcmV0OyBuZXZlciBsb2dnZWQpCiAqICAgTE9DQUxfUE9SVCAgICBsb2NhbCBkZXNrdG9wIHNlcnZlciAgKGRlZmF1bHQgODA4MCkKICoKICogTm90aGluZyBoZXJlIHByaW50cyB0aGUgdG9rZW4gb3IgdGhlIHB1YmxpYyBsaW5rOiBhIHB1YmxpYyByZXBvJ3Mgd29ya2Zsb3cgbG9nIGlzIHB1YmxpYy4KICovCid1c2Ugc3RyaWN0JzsKCmNvbnN0IGh0dHAgPSByZXF1aXJlKCdodHRwJyk7CmNvbnN0IFdlYlNvY2tldCA9IHJlcXVpcmUoJ3dzJyk7Cgpjb25zdCBSRUxBWV9VUkwgPSAocHJvY2Vzcy5lbnYuUkVMQVlfVVJMIHx8ICcnKS5yZXBsYWNlKC9cLyskLywgJycpOwpjb25zdCBUT0tFTiA9IHByb2Nlc3MuZW52LlJFTEFZX1RPS0VOIHx8ICcnOwpjb25zdCBMT0NBTF9QT1JUID0gTnVtYmVyKHByb2Nlc3MuZW52LkxPQ0FMX1BPUlQgfHwgODA4MCk7CmNvbnN0IExPQ0FMX0hPU1QgPSBwcm9jZXNzLmVudi5MT0NBTF9IT1NUIHx8ICcxMjcuMC4wLjEnOwpjb25zdCBOQU1FID0gcHJvY2Vzcy5lbnYuUkVMQVlfTkFNRSB8fCAnemRkZXNrJzsKY29uc3QgREVWSUNFID0gcHJvY2Vzcy5lbnYuREVWSUNFX05BTUUgfHwgJ1pELURFU0snOwoKaWYgKCFSRUxBWV9VUkwgfHwgIVRPS0VOKSB7CiAgY29uc29sZS5lcnJvcignYWdlbnQ6IFJFTEFZX1VSTCBhbmQgUkVMQVlfVE9LRU4gYXJlIHJlcXVpcmVkJyk7CiAgcHJvY2Vzcy5leGl0KDIpOwp9Cgpjb25zdCBBR0VOVF9VUkwgPSBSRUxBWV9VUkwgKyAnL2FnZW50P3Rva2VuPScgKyBlbmNvZGVVUklDb21wb25lbnQoVE9LRU4pOwoKbGV0IHdzID0gbnVsbDsKbGV0IGJhY2tvZmYgPSAyMDAwOwpsZXQgc3RvcHBlZCA9IGZhbHNlOwpsZXQgcGluZ1RpbWVyID0gbnVsbDsKY29uc3QgaW5mbGlnaHQgPSBuZXcgTWFwKCk7CmxldCBiaW5hcnlUYXJnZXQgPSBudWxsOwoKY29uc3QgbG9nID0gKC4uLmEpID0+IGNvbnNvbGUubG9nKG5ldyBEYXRlKCkudG9JU09TdHJpbmcoKS5zbGljZSgxMSwgMTkpLCAuLi5hKTsKY29uc3Qgc2VuZEpzb24gPSAobykgPT4geyBpZiAod3MgJiYgd3MucmVhZHlTdGF0ZSA9PT0gV2ViU29ja2V0Lk9QRU4pIHdzLnNlbmQoSlNPTi5zdHJpbmdpZnkobykpOyB9Owpjb25zdCBzZW5kQmluYXJ5ID0gKGIpID0+IHsgaWYgKHdzICYmIHdzLnJlYWR5U3RhdGUgPT09IFdlYlNvY2tldC5PUEVOKSB3cy5zZW5kKGIsIHsgYmluYXJ5OiB0cnVlIH0pOyB9OwoKLy8gVGhlIHJlbGF5J3Mgb25BZ2VudEJpbmFyeSBnaXZlcyBhIGJpbmFyeSBmcmFtZSB0byB3aGljaGV2ZXIgcmVxdWVzdCBpcyBmaXJzdCBpbiBpdHMgcGVuZGluZwovLyBtYXAsIHNvIGV4YWN0bHkgb25lIGJvZHkgbWF5IGJlIGluIGZsaWdodCBvbiB0aGlzIHNvY2tldCBhdCBhIHRpbWUuIEV2ZXJ5IGJpbmFyeSBmcmFtZSBnb2VzCi8vIG91dCB1bmRlciB0aGlzIGxvY2ssIGFuZCBhIHdob2xlIHJlc3BvbnNlIGlzIGVtaXR0ZWQgaW5zaWRlIG9uZSB0dXJuIG9mIGl0LgpsZXQgYmluTG9jayA9IFByb21pc2UucmVzb2x2ZSgpOwpmdW5jdGlvbiB3aXRoQmluTG9jayhmbikgewogIGNvbnN0IHAgPSBiaW5Mb2NrLnRoZW4oZm4pOwogIGJpbkxvY2sgPSBwLnRoZW4oKCkgPT4ge30sICgpID0+IHt9KTsKICByZXR1cm4gcDsKfQoKZnVuY3Rpb24gcGFyc2VIZWFkZXJzKGZsYXQpIHsKICBjb25zdCBvdXQgPSB7fTsKICBmb3IgKGNvbnN0IGxpbmUgb2YgU3RyaW5nKGZsYXQgfHwgJycpLnNwbGl0KCdcbicpKSB7CiAgICBjb25zdCBpID0gbGluZS5pbmRleE9mKCc6Jyk7CiAgICBpZiAoaSA8PSAwKSBjb250aW51ZTsKICAgIGNvbnN0IGsgPSBsaW5lLnNsaWNlKDAsIGkpLnRyaW0oKS50b0xvd2VyQ2FzZSgpOwogICAgY29uc3QgdiA9IGxpbmUuc2xpY2UoaSArIDEpLnRyaW0oKTsKICAgIGlmIChrKSBvdXRba10gPSB2OwogIH0KICByZXR1cm4gb3V0Owp9Cgpjb25zdCBSRVRSWV9NUyA9IDE1MDsKY29uc3QgUkVUUllfVFJJRVMgPSAyOyAgICAgICAgICAvLyB0d28gZXh0cmEgYXR0ZW1wdHMgYmVmb3JlIGdpdmluZyB1cApjb25zdCBSRVRSWV9NQVhfQk9EWSA9IDggPDwgMjA7IC8vIGJvZGllcyBiaWdnZXIgdGhhbiB0aGlzIGFyZSBub3QgYnVmZmVyZWQsIHNvIHRoZXkgYXJlIG5vdCByZXRyaWVkCgovKioKICogQSBzaW5nbGUgZHJvcHBlZCBsb2NhbCBjb25uZWN0aW9uIHVzZWQgdG8gYW5zd2VyIDUwMiBzdHJhaWdodCBhd2F5LiBub1ZOQyBsb2FkcyB+NDQgbW9kdWxlcyBpbiBhCiAqIGJ1cnN0IGFuZCBvbmUgNTAyIGtpbGxzIHRoZSB3aG9sZSB2aWV3ZXIsIHNvIGEgZmFpbGVkIGxvY2FsIHJlcXVlc3QgaXMgcmV0cmllZCB0d2ljZSwgMTUwIG1zCiAqIGFwYXJ0LCBiZWZvcmUgdGhlIHNlc3Npb24gaXMgdG9sZCBpdCBmYWlsZWQuCiAqLwpmdW5jdGlvbiBoYW5kbGVSZXF1ZXN0KG1zZywgYXR0ZW1wdCkgewogIGNvbnN0IGlkID0gbXNnLmlkOwogIGNvbnN0IHRyaWVzID0gYXR0ZW1wdCB8fCAwOwogIGNvbnN0IGhlYWRlcnMgPSBwYXJzZUhlYWRlcnMobXNnLmhkcnMpOwogIGRlbGV0ZSBoZWFkZXJzLmhvc3Q7CiAgZGVsZXRlIGhlYWRlcnNbJ2NvbnRlbnQtbGVuZ3RoJ107CiAgZGVsZXRlIGhlYWRlcnMuY29ubmVjdGlvbjsKICBkZWxldGUgaGVhZGVyc1sncHJveHktY29ubmVjdGlvbiddOwogIGRlbGV0ZSBoZWFkZXJzWydhY2NlcHQtZW5jb2RpbmcnXTsKCiAgY29uc3QgZW50cnkgPSBpbmZsaWdodC5nZXQoaWQpIHx8IHsKICAgIGtpbmQ6ICdodHRwJywKICAgIGJvZHlFeHBlY3RlZDogTnVtYmVyKG1zZy5ib2R5TGVuIHx8IDApLAogICAgYm9keVNlZW46IDAsCiAgICByZXE6IG51bGwsCiAgICBib2R5OiBbXSwKICAgIGJ1ZmZlcmVkOiAwLAogICAgcmVwbGF5OiBmYWxzZSwKICB9OwogIGluZmxpZ2h0LnNldChpZCwgZW50cnkpOwoKICAvLyBBIHJldHJ5IHJlcGxheXMgdGhlIGJvZHkgd2UgYWxyZWFkeSBidWZmZXJlZCBpbnN0ZWFkIG9mIHdhaXRpbmcgZm9yIGZyYW1lcyBhZ2Fpbi4KICBpZiAodHJpZXMgPiAwICYmIGVudHJ5LmJ1ZmZlcmVkID4gMCkgewogICAgZW50cnkucmVwbGF5ID0gdHJ1ZTsKICAgIGhlYWRlcnNbJ2NvbnRlbnQtbGVuZ3RoJ10gPSBTdHJpbmcoZW50cnkuYnVmZmVyZWQpOwogIH0KCiAgY29uc3QgcmVxID0gaHR0cC5yZXF1ZXN0KAogICAgeyBob3N0OiBMT0NBTF9IT1NULCBwb3J0OiBMT0NBTF9QT1JULCBtZXRob2Q6IG1zZy5tZXRob2QgfHwgJ0dFVCcsIHBhdGg6IG1zZy5wYXRoIHx8ICcvJywgaGVhZGVycyB9LAogICAgKHJlcykgPT4gewogICAgICBjb25zdCBvdXQgPSB7fTsKICAgICAgZm9yIChjb25zdCBbaywgdl0gb2YgT2JqZWN0LmVudHJpZXMocmVzLmhlYWRlcnMpKSB7CiAgICAgICAgaWYgKHYgPT09IHVuZGVmaW5lZCkgY29udGludWU7CiAgICAgICAgaWYgKGsgPT09ICd0cmFuc2Zlci1lbmNvZGluZycgfHwgayA9PT0gJ2Nvbm5lY3Rpb24nIHx8IGsgPT09ICdjb250ZW50LWxlbmd0aCcpIGNvbnRpbnVlOwogICAgICAgIG91dFtrXSA9IEFycmF5LmlzQXJyYXkodikgPyB2LmpvaW4oJywgJykgOiBTdHJpbmcodik7CiAgICAgIH0KICAgICAgZW50cnkucmVzU3RhcnRlZCA9IHRydWU7CiAgICAgIGNvbnN0IHBhcnRzID0gW107CiAgICAgIHJlcy5vbignZGF0YScsIChjaHVuaykgPT4gcGFydHMucHVzaChjaHVuaykpOwogICAgICByZXMub24oJ2VuZCcsICgpID0+IHsKICAgICAgICBjb25zdCBib2R5ID0gcGFydHMubGVuZ3RoID09PSAxID8gcGFydHNbMF0gOiBCdWZmZXIuY29uY2F0KHBhcnRzKTsKICAgICAgICB3aXRoQmluTG9jaygoKSA9PiB7CiAgICAgICAgICBzZW5kSnNvbih7IHQ6ICdyZXMnLCBpZCwgc3RhdHVzOiByZXMuc3RhdHVzQ29kZSB8fCAyMDAsIGhlYWRlcnM6IG91dCB9KTsKICAgICAgICAgIGlmIChib2R5Lmxlbmd0aCkgewogICAgICAgICAgICBzZW5kSnNvbih7IHQ6ICdyZXMuY2h1bmsnLCBpZCwgbGVuOiBib2R5Lmxlbmd0aCB9KTsKICAgICAgICAgICAgc2VuZEJpbmFyeShib2R5KTsKICAgICAgICAgIH0KICAgICAgICAgIHNlbmRKc29uKHsgdDogJ3Jlcy5lbmQnLCBpZCB9KTsKICAgICAgICB9KS50aGVuKCgpID0+IGluZmxpZ2h0LmRlbGV0ZShpZCksICgpID0+IGluZmxpZ2h0LmRlbGV0ZShpZCkpOwogICAgICB9KTsKICAgICAgcmVzLm9uKCdlcnJvcicsICgpID0+IHsgc2VuZEpzb24oeyB0OiAncmVzLmVuZCcsIGlkIH0pOyBpbmZsaWdodC5kZWxldGUoaWQpOyB9KTsKICAgIH0KICApOwogIGVudHJ5LnJlcSA9IHJlcTsKICByZXEub24oJ2Vycm9yJywgKCkgPT4gewogICAgaWYgKCFlbnRyeS5yZXNTdGFydGVkICYmIHRyaWVzIDwgUkVUUllfVFJJRVMgJiYgKGVudHJ5LmJ1ZmZlcmVkID4gMCB8fCBlbnRyeS5ib2R5RXhwZWN0ZWQgPT09IDApKSB7CiAgICAgIHNldFRpbWVvdXQoKCkgPT4gaGFuZGxlUmVxdWVzdChtc2csIHRyaWVzICsgMSksIFJFVFJZX01TICogKHRyaWVzICsgMSkpOwogICAgICByZXR1cm47CiAgICB9CiAgICBzZW5kSnNvbih7IHQ6ICdyZXMnLCBpZCwgc3RhdHVzOiA1MDIsIGhlYWRlcnM6IHsgJ2NvbnRlbnQtdHlwZSc6ICd0ZXh0L3BsYWluJyB9IH0pOwogICAgc2VuZEpzb24oeyB0OiAncmVzLmVuZCcsIGlkIH0pOwogICAgaW5mbGlnaHQuZGVsZXRlKGlkKTsKICB9KTsKICBpZiAoZW50cnkuYm9keUV4cGVjdGVkID09PSAwKSB7CiAgICByZXEuZW5kKCk7CiAgfSBlbHNlIGlmIChlbnRyeS5yZXBsYXkpIHsKICAgIHJlcS5lbmQoQnVmZmVyLmNvbmNhdChlbnRyeS5ib2R5KSk7CiAgfQp9CgpmdW5jdGlvbiBoYW5kbGVSZXF1ZXN0Qm9keShtc2cpIHsKICBjb25zdCBlbnRyeSA9IGluZmxpZ2h0LmdldChtc2cuaWQpOwogIGlmICghZW50cnkgfHwgZW50cnkua2luZCAhPT0gJ2h0dHAnIHx8ICFlbnRyeS5yZXEpIHJldHVybjsKICBjb25zdCBsZW4gPSBOdW1iZXIobXNnLmxlbiB8fCAwKTsKICBpZiAobGVuID09PSAwKSB7IGVudHJ5LnJlcS5lbmQoKTsgYmluYXJ5VGFyZ2V0ID0gbnVsbDsgcmV0dXJuOyB9CiAgYmluYXJ5VGFyZ2V0ID0geyBraW5kOiAncmVxLWJvZHknLCBpZDogbXNnLmlkIH07Cn0KCmZ1bmN0aW9uIGhhbmRsZVdzT3Blbihtc2csIGF0dGVtcHQpIHsKICBjb25zdCBpZCA9IG1zZy5pZDsKICBjb25zdCB0cmllcyA9IGF0dGVtcHQgfHwgMDsKICBjb25zdCBoZWFkZXJzID0gcGFyc2VIZWFkZXJzKG1zZy5oZHJzKTsKICBjb25zdCBvcHRzID0geyBwZXJNZXNzYWdlRGVmbGF0ZTogZmFsc2UsIGhlYWRlcnM6IHt9IH07CiAgaWYgKGhlYWRlcnMub3JpZ2luKSBvcHRzLmhlYWRlcnMub3JpZ2luID0gaGVhZGVycy5vcmlnaW47CiAgaWYgKGhlYWRlcnMuY29va2llKSBvcHRzLmhlYWRlcnMuY29va2llID0gaGVhZGVycy5jb29raWU7CgogIGNvbnN0IHNvY2sgPSBuZXcgV2ViU29ja2V0KCd3czovLycgKyBMT0NBTF9IT1NUICsgJzonICsgTE9DQUxfUE9SVCArIChtc2cucGF0aCB8fCAnLycpLCBvcHRzKTsKICBjb25zdCBlbnRyeSA9IHsga2luZDogJ3dzJywgc29jaywgcmVhZHk6IGZhbHNlIH07CiAgaW5mbGlnaHQuc2V0KGlkLCBlbnRyeSk7CgogIHNvY2sub24oJ29wZW4nLCAoKSA9PiB7IGVudHJ5LnJlYWR5ID0gdHJ1ZTsgc2VuZEpzb24oeyB0OiAnd3Mub2snLCBpZCB9KTsgfSk7CiAgc29jay5vbignbWVzc2FnZScsIChkYXRhLCBpc0JpbmFyeSkgPT4gewogICAgaWYgKGlzQmluYXJ5KSB7CiAgICAgIHdpdGhCaW5Mb2NrKCgpID0+IHsgc2VuZEpzb24oeyB0OiAnd3MuYmluJywgaWQsIGxlbjogZGF0YS5sZW5ndGggfSk7IHNlbmRCaW5hcnkoZGF0YSk7IH0pOwogICAgfQogICAgZWxzZSBzZW5kSnNvbih7IHQ6ICd3cy50eHQnLCBpZCwgZGF0YTogZGF0YS50b1N0cmluZygpIH0pOwogIH0pOwogIHNvY2sub24oJ2Nsb3NlJywgKGNvZGUpID0+IHsgc2VuZEpzb24oeyB0OiAnd3MuY2xvc2UnLCBpZCwgY29kZTogY29kZSB8fCAxMDAwIH0pOyBpbmZsaWdodC5kZWxldGUoaWQpOyB9KTsKICBzb2NrLm9uKCdlcnJvcicsICgpID0+IHsKICAgIGlmICghZW50cnkucmVhZHkpIHsKICAgICAgaWYgKHRyaWVzIDwgUkVUUllfVFJJRVMpIHsKICAgICAgICBpbmZsaWdodC5kZWxldGUoaWQpOwogICAgICAgIHNldFRpbWVvdXQoKCkgPT4gaGFuZGxlV3NPcGVuKG1zZywgdHJpZXMgKyAxKSwgUkVUUllfTVMgKiAodHJpZXMgKyAxKSk7CiAgICAgICAgcmV0dXJuOwogICAgICB9CiAgICAgIHNlbmRKc29uKHsgdDogJ3dzLmVycicsIGlkLCBzdGF0dXM6IDUwMiB9KTsKICAgIH0KICAgIGluZmxpZ2h0LmRlbGV0ZShpZCk7CiAgfSk7Cn0KCmZ1bmN0aW9uIG9uUmVsYXlNZXNzYWdlKHJhdywgaXNCaW5hcnkpIHsKICBpZiAoaXNCaW5hcnkpIHsKICAgIGlmICghYmluYXJ5VGFyZ2V0KSByZXR1cm47CiAgICBjb25zdCBidWYgPSBCdWZmZXIuaXNCdWZmZXIocmF3KSA/IHJhdyA6IEJ1ZmZlci5mcm9tKHJhdyk7CiAgICBpZiAoYmluYXJ5VGFyZ2V0LmtpbmQgPT09ICdyZXEtYm9keScpIHsKICAgICAgY29uc3QgZSA9IGluZmxpZ2h0LmdldChiaW5hcnlUYXJnZXQuaWQpOwogICAgICBpZiAoZSAmJiBlLnJlcSkgewogICAgICAgIGlmIChlLmJ1ZmZlcmVkICsgYnVmLmxlbmd0aCA8PSBSRVRSWV9NQVhfQk9EWSkgeyBlLmJvZHkucHVzaChidWYpOyBlLmJ1ZmZlcmVkICs9IGJ1Zi5sZW5ndGg7IH0KICAgICAgICBlLnJlcS53cml0ZShidWYpOwogICAgICAgIGUuYm9keVNlZW4gKz0gYnVmLmxlbmd0aDsKICAgICAgICBpZiAoZS5ib2R5U2VlbiA+PSBlLmJvZHlFeHBlY3RlZCkgeyBlLnJlcS5lbmQoKTsgYmluYXJ5VGFyZ2V0ID0gbnVsbDsgfQogICAgICB9CiAgICB9IGVsc2UgaWYgKGJpbmFyeVRhcmdldC5raW5kID09PSAnd3MnKSB7CiAgICAgIGNvbnN0IGUgPSBpbmZsaWdodC5nZXQoYmluYXJ5VGFyZ2V0LmlkKTsKICAgICAgaWYgKGUgJiYgZS5raW5kID09PSAnd3MnICYmIGUuc29jay5yZWFkeVN0YXRlID09PSBXZWJTb2NrZXQuT1BFTikgZS5zb2NrLnNlbmQoYnVmLCB7IGJpbmFyeTogdHJ1ZSB9KTsKICAgICAgYmluYXJ5VGFyZ2V0ID0gbnVsbDsKICAgIH0KICAgIHJldHVybjsKICB9CiAgbGV0IG1zZzsKICB0cnkgeyBtc2cgPSBKU09OLnBhcnNlKHJhdy50b1N0cmluZygpKTsgfSBjYXRjaCAoZSkgeyByZXR1cm47IH0KICBzd2l0Y2ggKG1zZy50KSB7CiAgICBjYXNlICdoZWxsbyc6CiAgICAgIGlmIChtc2cub2spIHsgYmFja29mZiA9IDIwMDA7IGxvZygnY29ubmVjdGVkLCBzZXNzaW9uJywgU3RyaW5nKG1zZy5zZXNzaW9uIHx8ICcnKS5zbGljZSgwLCA4KSk7IH0KICAgICAgZWxzZSBsb2coJ3JlbGF5IHJlZnVzZWQnKTsKICAgICAgYnJlYWs7CiAgICBjYXNlICdyZXEnOiBoYW5kbGVSZXF1ZXN0KG1zZyk7IGJyZWFrOwogICAgY2FzZSAnYm9keSc6IGhhbmRsZVJlcXVlc3RCb2R5KG1zZyk7IGJyZWFrOwogICAgY2FzZSAnd3MnOiBoYW5kbGVXc09wZW4obXNnKTsgYnJlYWs7CiAgICBjYXNlICd3cy5iaW4nOiBiaW5hcnlUYXJnZXQgPSB7IGtpbmQ6ICd3cycsIGlkOiBtc2cuaWQgfTsgYnJlYWs7CiAgICAvLyBBIGJyb3dzZXIgZnJhbWUgdGhhdCBhcnJpdmVzIGFzIHRleHQuIG5vVk5DIG9ubHkgZXZlciBzZW5kcyBiaW5hcnksIHNvIHRoaXMgY2FzZSB3YXMKICAgIC8vIG5ldmVyIG5lZWRlZCB1bnRpbCBhIHBhZ2Ugc3Bva2UgSlNPTjogd2l0aG91dCBpdCBldmVyeSB0ZXh0IGZyYW1lIHdhcyBkcm9wcGVkIGFuZCB0aGUKICAgIC8vIHNvY2tldCBsb29rZWQgb3BlbiB3aGlsZSBub3RoaW5nIG1vdmVkLgogICAgY2FzZSAnd3MudHh0JzogewogICAgICBjb25zdCBlID0gaW5mbGlnaHQuZ2V0KG1zZy5pZCk7CiAgICAgIGlmIChlICYmIGUua2luZCA9PT0gJ3dzJyAmJiBlLnNvY2sucmVhZHlTdGF0ZSA9PT0gV2ViU29ja2V0Lk9QRU4pIGUuc29jay5zZW5kKG1zZy5kYXRhKTsKICAgICAgYnJlYWs7CiAgICB9CiAgICBjYXNlICd3cy5jbG9zZSc6IHsKICAgICAgY29uc3QgZSA9IGluZmxpZ2h0LmdldChtc2cuaWQpOwogICAgICBpZiAoZSAmJiBlLmtpbmQgPT09ICd3cycpIHsgdHJ5IHsgZS5zb2NrLmNsb3NlKG1zZy5jb2RlIHx8IDEwMDApOyB9IGNhdGNoICh4KSB7fSBpbmZsaWdodC5kZWxldGUobXNnLmlkKTsgfQogICAgICBicmVhazsKICAgIH0KICAgIGRlZmF1bHQ6IGJyZWFrOwogIH0KfQoKZnVuY3Rpb24gY29ubmVjdCgpIHsKICBpZiAoc3RvcHBlZCkgcmV0dXJuOwogIGxvZygnZGlhbGxpbmcgdGhlIHJlbGF5Jyk7CiAgd3MgPSBuZXcgV2ViU29ja2V0KEFHRU5UX1VSTCwgewogICAgcGVyTWVzc2FnZURlZmxhdGU6IGZhbHNlLAogICAgaGVhZGVyczogeyBBdXRob3JpemF0aW9uOiAnQmVhcmVyICcgKyBUT0tFTiB9LAogICAgaGFuZHNoYWtlVGltZW91dDogMjAwMDAsCiAgfSk7CiAgd3Mub24oJ29wZW4nLCAoKSA9PiB7CiAgICBzZW5kSnNvbih7IHQ6ICdoZWxsbycsIHByb3RvOiAxLCBhcHA6ICdTTCcsIG5hbWU6IE5BTUUsIGRldmljZTogREVWSUNFIH0pOwogICAgY2xlYXJJbnRlcnZhbChwaW5nVGltZXIpOwogICAgcGluZ1RpbWVyID0gc2V0SW50ZXJ2YWwoKCkgPT4gc2VuZEpzb24oeyB0OiAncGluZycgfSksIDI1MDAwKTsKICB9KTsKICB3cy5vbignbWVzc2FnZScsIChkLCBiKSA9PiBvblJlbGF5TWVzc2FnZShkLCBiKSk7CiAgd3Mub24oJ2Nsb3NlJywgKGNvZGUpID0+IHsKICAgIGNsZWFySW50ZXJ2YWwocGluZ1RpbWVyKTsKICAgIC8vIDQwMDAgaXMgdGhlIHJlbGF5IHNheWluZyBhbm90aGVyIGFnZW50IG93bnMgdGhpcyBuYW1lIG5vdy4gUmVjb25uZWN0aW5nIHdvdWxkIHRha2UgdGhlCiAgICAvLyBzbG90IGJhY2sgYW5kIGxlYXZlIHRoZSBuYW1lIGZsYXBwaW5nIGJldHdlZW4gdHdvIGRlYWQgY29ubmVjdGlvbnMsIHNvIHN0b3AgZm9yIGdvb2QuCiAgICBpZiAoY29kZSA9PT0gNDAwMCkgewogICAgICBsb2coJ3JlcGxhY2VkIGJ5IGFub3RoZXIgc2Vzc2lvbiwgZXhpdGluZycpOwogICAgICB0cnkgeyByZXF1aXJlKCdmcycpLndyaXRlRmlsZVN5bmMocHJvY2Vzcy5lbnYuQUdFTlRfUkVQTEFDRURfRklMRSB8fCAnL3RtcC9hZ2VudC1yZXBsYWNlZCcsICcxJyk7IH0gY2F0Y2ggKGUpIHt9CiAgICAgIHByb2Nlc3MuZXhpdCgwKTsKICAgIH0KICAgIGZvciAoY29uc3QgWywgZV0gb2YgaW5mbGlnaHQpIGlmIChlLmtpbmQgPT09ICd3cycgJiYgZS5zb2NrKSB7IHRyeSB7IGUuc29jay5jbG9zZSgpOyB9IGNhdGNoICh4KSB7fSB9CiAgICBpbmZsaWdodC5jbGVhcigpOwogICAgYmluYXJ5VGFyZ2V0ID0gbnVsbDsKICAgIGlmIChzdG9wcGVkKSByZXR1cm47CiAgICBsb2coJ3JlbGF5IGNsb3NlZCwgcmVjb25uZWN0aW5nIGluICcgKyBNYXRoLnJvdW5kKGJhY2tvZmYgLyAxMDAwKSArICdzJyk7CiAgICBzZXRUaW1lb3V0KGNvbm5lY3QsIGJhY2tvZmYpOwogICAgYmFja29mZiA9IE1hdGgubWluKGJhY2tvZmYgKiAyLCA2MDAwMCk7CiAgfSk7CiAgd3Mub24oJ2Vycm9yJywgKGUpID0+IGxvZygncmVsYXkgZXJyb3I6JywgZSAmJiBlLm1lc3NhZ2UgPyBlLm1lc3NhZ2UgOiBTdHJpbmcoZSkpKTsKfQoKZnVuY3Rpb24gc2h1dGRvd24oc2lnKSB7CiAgc3RvcHBlZCA9IHRydWU7CiAgY2xlYXJJbnRlcnZhbChwaW5nVGltZXIpOwogIGxvZygnc3RvcHBpbmcgb24nLCBzaWcpOwogIHRyeSB7IGlmICh3cykgd3MuY2xvc2UoMTAwMCk7IH0gY2F0Y2ggKGUpIHt9CiAgc2V0VGltZW91dCgoKSA9PiBwcm9jZXNzLmV4aXQoMCksIDMwMCk7Cn0KcHJvY2Vzcy5vbignU0lHVEVSTScsICgpID0+IHNodXRkb3duKCdTSUdURVJNJykpOwpwcm9jZXNzLm9uKCdTSUdJTlQnLCAoKSA9PiBzaHV0ZG93bignU0lHSU5UJykpOwoKY29ubmVjdCgpOwo=
+      HOME: /home/runner
+    container:
+      # Published absolute path, public package, no credentials: a session on any
+      # account pulls it anonymously and starts straight away.
+      image: ghcr.io/zdagent98-cloud/zd-desk-ai:qwen3-8b
+    steps:
+    - name: Require an AI device name
+      run: |
+        if [ -z "${{ inputs.name }}" ]; then
+          echo "::error::name is required: this session needs the device's own AI relay name"
+          exit 1
+        fi
+        case "${{ inputs.name }}" in
+          *-ai) : ;;
+          *) echo "::error::the AI slot name must end in -ai, so it can never take a desktop slot"; exit 1 ;;
+        esac
+        echo "AI device name: ${{ inputs.name }}"
+
+    - name: Session password
+      run: |
+        set -e
+        NAME="$(printf '%s' "${DEV_NAME:-zddeskai}" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9._~-' | cut -c1-40)"
+        [ -n "$NAME" ] || NAME=zddeskai
+        echo "DEVNAME=$NAME" >> $GITHUB_ENV
+        if [ -n "${DEV_PASS:-}" ]; then
+          PASS="$DEV_PASS"
+          echo "session password: from the device"
+        elif [ -n "${RELAY_PASSWORD:-}" ]; then
+          PASS="$RELAY_PASSWORD"
+          echo "session password: fixed"
+        else
+          PASS=$(python3 -c "import secrets,string;a=string.ascii_lowercase+string.digits;print(''.join(secrets.choice(a) for _ in range(12)))")
+          echo "session password: random"
+        fi
+        echo "::add-mask::$PASS"
+        echo "VNCPASS=$PASS" >> $GITHUB_ENV
+        ENDS=$(python3 -c "import time;print(int(time.time()+min(5.0,max(1.0,float('${{ inputs.hours }}')))*3600))")
+        echo "ENDS=$ENDS" >> $GITHUB_ENV
+        echo "session ends at $(date -u -d @$ENDS '+%H:%M UTC')"
+
+    - name: Start the model server
+      run: |
+        set -e
+        ls -l "$ZD_GGUF"
+        # The job pins HOME to the runner's home, which a fresh container does not have yet.
+        mkdir -p "$HOME/.run"
+        T0=$(date +%s)
+        nohup /opt/zd/bin/llama-server \
+          -m "$ZD_GGUF" \
+          --host 127.0.0.1 --port 8081 \
+          -c "$ZD_CTX" -t "$ZD_THREADS" \
+          --parallel 1 --cont-batching \
+          -b 512 -ub 512 \
+          --jinja --reasoning-format auto \
+          --chat-template-kwargs '{"enable_thinking":false}' \
+          --no-warmup \
+          > "$HOME/model.log" 2>&1 &
+        echo "model pid $!"
+        for i in $(seq 1 90); do
+          if curl -sf -m 3 http://127.0.0.1:8081/health | grep -q '"ok"'; then
+            echo "model server up in $(( $(date +%s) - T0 ))s"
+            break
+          fi
+          sleep 2
+        done
+        curl -sf -m 5 http://127.0.0.1:8081/health || { echo "::error::model server did not start"; tail -20 "$HOME/model.log"; exit 1; }
+        tail -5 "$HOME/model.log" || true
+
+    - name: Model memory
+      run: |
+        echo "=== free -m ==="
+        free -m
+        echo "=== llama-server resident ==="
+        for p in $(pgrep -f llama-server); do
+          echo "pid $p: $(awk '/VmRSS/{printf "%.0f MB", $2/1024}' /proc/$p/status 2>/dev/null)"
+        done
+        echo "=== model file ==="
+        ls -lh "$ZD_GGUF"
+
+    - name: Start the chat service
+      env:
+        # The reload bearer is the session's own relay token, so a fix can land in a live
+        # session without a new run. It has to be in this step's env, not just the job's.
+        RELAY_TOKEN: ${{ secrets.RELAY_TOKEN }}
+      run: |
+        set -e
+        # The supervisor owns the chat service, so a reload can swap the code under a live
+        # session without a new run.
+        ZD_PASS="$VNCPASS" ZD_SESSION_END="$ENDS" ZD_MODEL=ZD-1 \
+        ZD_RELOAD_TOKEN="${RELAY_TOKEN:-}" \
+          nohup python3 /opt/zd/chat/supervisor.py > "$HOME/chat.log" 2>&1 &
+        echo "chat pid $!"
+        for i in $(seq 1 30); do
+          if curl -sf -m 3 http://127.0.0.1:8080/health | grep -q '"ok": *true'; then break; fi
+          sleep 1
+        done
+        curl -s -m 5 http://127.0.0.1:8080/health
+        echo
+        # the page must be there before anything else claims readiness
+        curl -s -m 5 http://127.0.0.1:8080/ | grep -q 'zd-app' || { echo "::error::chat page missing"; exit 1; }
+        echo "chat page served"
+
+    - name: Measure the model
+      run: |
+        set -u
+        # One short answer, timed end to end: this is the number the user feels.
+        python3 - <<'MEASURE' > measure.txt 2>&1
+        import json, time, urllib.request
+        body = json.dumps({
+            "messages": [{"role": "user", "content": "اكتب سطرين عن القاهرة."}],
+            "stream": False, "max_tokens": 48, "temperature": 0.7,
+        }).encode()
+        t0 = time.time()
+        req = urllib.request.Request("http://127.0.0.1:8081/v1/chat/completions", body,
+                                     {"Content-Type": "application/json"})
+        d = json.loads(urllib.request.urlopen(req, timeout=300).read())
+        el = time.time() - t0
+        u = d.get("usage") or {}
+        ct = u.get("completion_tokens") or 0
+        pt = u.get("prompt_tokens") or 0
+        print("first_token_seconds=%.2f" % el)
+        print("completion_tokens=%d prompt_tokens=%d" % (ct, pt))
+        print("tokens_per_second=%.2f" % (ct / el if el else 0))
+        MEASURE
+        cat measure.txt
+        TOKS=$(sed -n 's/^tokens_per_second=//p' measure.txt | head -1)
+        echo "MODEL_TOKS=${TOKS:-0}" >> $GITHUB_ENV
+        grep -E 'prompt eval time|eval time|load time' "$HOME/model.log" | tail -3 || true
+        # The memory the model actually holds, written into the same file so it travels with
+        # the artifact instead of waiting for the job log to become readable.
+        {
+          echo "=== free -m ==="
+          free -m
+          echo "=== llama-server resident ==="
+          for p in $(pgrep -f llama-server); do
+            echo "pid $p: $(awk '/VmRSS/{printf "%.0f MB", $2/1024}' /proc/$p/status 2>/dev/null)"
+          done
+          echo "=== model file ==="
+          ls -lh "$ZD_GGUF"
+        } >> measure.txt
+
+    - name: Tunnel
+      run: |
+        set -e
+        curl -sL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -o cloudflared
+        chmod +x cloudflared
+        URL=""
+        for attempt in 1 2 3 4 5; do
+          pkill -f "cloudflared tunnel" 2>/dev/null || true
+          sleep 2
+          : > tunnel.log
+          nohup ./cloudflared tunnel --url http://127.0.0.1:8080 --no-autoupdate > tunnel.log 2>&1 &
+          for i in $(seq 1 20); do
+            URL=$(grep -oE 'https://[A-Za-z0-9.-]+\.trycloudflare\.com' tunnel.log | head -1 || true)
+            [ -n "$URL" ] && break
+            grep -q "status 429" tunnel.log && break
+            sleep 2
+          done
+          [ -n "$URL" ] && break
+          echo "tunnel attempt $attempt did not open"
+          sleep 15
+        done
+        if [ -z "$URL" ]; then echo "tunnel did not open"; exit 1; fi
+        # This repository is public, so every line this job prints is public too: the
+        # link and the password go into desk.txt and nowhere else.
+        STABLE="https://zdbackup.alwaysdata.net/${DEVNAME}/?pw=${VNCPASS}"
+        printf "MODE=ai\nURL=%s\nPASS=%s\nLINK=%s\nSTABLE=%s\nENDS=%s\nMODEL=%s\nTOKS=%s\nREADY=0\nREASON=not checked yet\n" \
+          "$URL" "$VNCPASS" "$STABLE" "$STABLE" "$ENDS" "ZD-1" "${MODEL_TOKS:-0}" > desk.txt
+        echo "desk.txt written"
+
+    - name: Relay agent (AI slot)
+      env:
+        RELAY_TOKEN: ${{ secrets.RELAY_TOKEN }}
+      run: |
+        set -e
+        if [ -z "$RELAY_TOKEN" ]; then
+          echo "no relay token, the session runs on the tunnel link only"
+          exit 0
+        fi
+        cd "$RUNNER_TEMP"
+        # ws is baked into the image; only a session on a stale image pays for npm.
+        if [ ! -d "$NODE_PATH/ws" ]; then
+          npm init -y > /dev/null 2>&1 || true
+          npm install ws@8 --no-audit --no-fund --loglevel=error > /dev/null
+        fi
+        # The agent source travels inside this workflow, so the repo needs nothing but this file.
+        echo "$AGENT_B64" | base64 -d > agent.js
+        RELAY_URL=wss://zdbackup.alwaysdata.net/${DEVNAME} \
+        RELAY_TOKEN="$RELAY_TOKEN" \
+        RELAY_NAME="${DEVNAME}" \
+        LOCAL_PORT=8080 \
+        AGENT_REPLACED_FILE="$RUNNER_TEMP/agent-replaced" \
+        nohup node agent.js > agent.log 2>&1 &
+        echo "agent pid $!"
+        for i in $(seq 1 30); do
+          grep -q 'connected, session' agent.log && break
+          sleep 1
+        done
+        grep -q 'connected, session' agent.log && echo "relay agent connected" || { echo "relay agent did not connect"; tail -5 agent.log; }
+
+    - name: Readiness gate (chat page through the relay)
+      if: always()
+      env:
+        RELAY_TOKEN: ${{ secrets.RELAY_TOKEN }}
+      run: |
+        set -u
+        if [ -z "${RELAY_TOKEN:-}" ]; then
+          printf "READY=0\nREASON=no relay token\n" >> desk.txt
+          exit 0
+        fi
+        # Nothing is advertised until the chat page answers through the relay itself, from
+        # outside, and a message travels over its socket and comes back. A 101 on the
+        # upgrade proves only that a socket opened; the session is usable when a reply
+        # arrives, so this asks for one and waits for the model's first token.
+        sleep 6
+        READY=0
+        CODE=000
+        for i in $(seq 1 12); do
+          CODE=$(curl -s -o /tmp/ready.html -m 10 -w '%{http_code}' "https://zdbackup.alwaysdata.net/${DEVNAME}/?pw=${VNCPASS}" || echo 000)
+          if [ "$CODE" = "200" ] && grep -q 'zd-app' /tmp/ready.html 2>/dev/null; then READY=1; break; fi
+          echo "readiness probe $i: http $CODE"
+          sleep 5
+        done
+        WSOK=0
+        if [ "$READY" = "1" ]; then
+          WSOK=$(python3 - "$DEVNAME" "$VNCPASS" <<'WSPY'
+        import base64, json, os, socket, ssl, struct, sys, time
+        name, pw = sys.argv[1], sys.argv[2]
+        host = "zdbackup.alwaysdata.net"
+
+        def frame(payload):
+            data = payload if isinstance(payload, bytes) else payload.encode()
+            mask = os.urandom(4)
+            n = len(data)
+            if n < 126:
+                head = struct.pack("!BB", 0x82, 0x80 | n)
+            else:
+                head = struct.pack("!BBH", 0x82, 0x80 | 126, n)
+            return head + mask + bytes(data[i] ^ mask[i % 4] for i in range(n))
+
+        def read_frame(s):
+            buf = b""
+            while len(buf) < 2:
+                buf += s.recv(4096)
+            b1, b2 = buf[0], buf[1]
+            ln = b2 & 0x7F
+            off = 2
+            if ln == 126:
+                while len(buf) < 4:
+                    buf += s.recv(4096)
+                ln = struct.unpack("!H", buf[2:4])[0]
+                off = 4
+            while len(buf) < off + ln:
+                buf += s.recv(4096)
+            return b1 & 0x0F, buf[off:off + ln]
+
+        ok = "0"
+        try:
+            raw = socket.create_connection((host, 443), timeout=15)
+            s = ssl.create_default_context().wrap_socket(raw, server_hostname=host)
+            key = base64.b64encode(os.urandom(16)).decode()
+            s.sendall(("GET /%s/ws?pw=%s HTTP/1.1\r\nHost: %s\r\nUpgrade: websocket\r\n"
+                       "Connection: Upgrade\r\nSec-WebSocket-Key: %s\r\n"
+                       "Sec-WebSocket-Version: 13\r\n\r\n" % (name, pw, host, key)).encode())
+            head = b""
+            s.settimeout(20)
+            while b"\r\n\r\n" not in head:
+                head += s.recv(4096)
+            if " 101 " in head.split(b"\r\n")[0].decode("latin-1", "ignore"):
+                # First a ping: the cheapest proof that a frame goes down the socket and a
+                # frame comes back. A page that loads and a socket that upgrades both looked
+                # healthy while the chat protocol was dead, so this fails loudly instead.
+                s.sendall(frame(json.dumps({"t": "ping"})))
+                pong = False
+                deadline = time.time() + 15
+                while time.time() < deadline and not pong:
+                    try:
+                        op, payload = read_frame(s)
+                    except Exception:
+                        break
+                    if op == 0x8:
+                        break
+                    try:
+                        msg = json.loads(payload.decode("utf-8", "replace"))
+                    except Exception:
+                        continue
+                    if msg.get("t") == "pong":
+                        pong = True
+                print("gate probe: ping=%s" % pong, file=sys.stderr)
+                if not pong:
+                    print("0")
+                    raise SystemExit
+                # Frames go out as binary here: it is what the page sends, and it works whether
+                # or not the session's agent understands text frames.
+                s.sendall(frame(json.dumps({"t": "hello"})))
+                conv = None
+                got_state = False
+                got_token = False
+                deadline = time.time() + 120
+                while time.time() < deadline and not got_token:
+                    try:
+                        op, payload = read_frame(s)
+                    except Exception:
+                        break
+                    if op == 0x8:
+                        break
+                    try:
+                        msg = json.loads(payload.decode("utf-8", "replace"))
+                    except Exception:
+                        continue
+                    if msg.get("t") == "state":
+                        got_state = True
+                        conv = msg.get("active")
+                        s.sendall(frame(json.dumps({"t": "send", "conv": conv, "text": "مرحبا"})))
+                    elif msg.get("t") == "token" and got_state:
+                        got_token = True
+                        conv = msg.get("conv") or conv
+                    elif msg.get("t") == "error":
+                        print("gate saw error: %s" % msg.get("message"), file=sys.stderr)
+                if got_token and conv:
+                    # the probe leaves nothing behind for the person using the session
+                    s.sendall(frame(json.dumps({"t": "delete", "conv": conv})))
+                if got_state and got_token:
+                    ok = "1"
+                print("gate probe: state=%s token=%s" % (got_state, got_token), file=sys.stderr)
+        except Exception as e:
+            print("gate probe failed: %s" % e, file=sys.stderr)
+        print(ok)
+        WSPY
+          )
+        fi
+        if [ "$READY" = "1" ] && [ "$WSOK" = "1" ]; then
+          printf "READY=1\nWS=1\n" >> desk.txt
+          echo "readiness gate: READY, the page answers and the chat socket returned a real token"
+        else
+          printf "READY=0\nREASON=page http %s, chat socket %s\n" "$CODE" "$WSOK" >> desk.txt
+          echo "readiness gate: NOT ready (page http $CODE, socket $WSOK)"
+        fi
+
+    - name: Publish
+      # Always: a session that failed still has to tell the app why, and desk.txt is
+      # the only thing the app reads.
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: desk17
+        path: desk.txt
+        retention-days: 1
+
+    - name: Publish diagnostics
+      uses: actions/upload-artifact@v4
+      with:
+        name: desk17ai-diag
+        path: |
+          measure.txt
+        retention-days: 1
+        if-no-files-found: ignore
+
+    - name: Keep alive
+      env:
+        RELAY_TOKEN: ${{ secrets.RELAY_TOKEN }}
+      run: |
+        # Hard cap: never run longer than 300 minutes, whatever the app asks for.
+        # Everything a session needs is restarted from inside this step, which is the
+        # one step that does not exit until the session ends.
+        start_agent() {
+          [ -f "$RUNNER_TEMP/agent-replaced" ] && return 0
+          pgrep -f "node agent.js" >/dev/null && return 0
+          [ -z "${RELAY_TOKEN:-}" ] && return 0
+          ( cd "$RUNNER_TEMP" && RELAY_URL=wss://zdbackup.alwaysdata.net/${DEVNAME} \
+              RELAY_TOKEN="$RELAY_TOKEN" RELAY_NAME="${DEVNAME}" LOCAL_PORT=8080 \
+              AGENT_REPLACED_FILE="$RUNNER_TEMP/agent-replaced" \
+              nohup node agent.js >> agent.log 2>&1 & )
+          echo "relay agent started for ${DEVNAME}"
+        }
+        start_agent
+        mins=$(python3 -c "print(min(300, max(1, int(float('${{ inputs.hours }}')*60))))")
+        echo "keep-alive for $mins minutes"
+        for i in $(seq 1 $mins); do
+          sleep 60
+          if ! pgrep -f llama-server >/dev/null; then
+            nohup /opt/zd/bin/llama-server -m "$ZD_GGUF" --host 127.0.0.1 --port 8081 \
+              -c "$ZD_CTX" -t "$ZD_THREADS" --parallel 1 --cont-batching -b 512 -ub 512 \
+              --jinja --reasoning-format auto --chat-template-kwargs '{"enable_thinking":false}' \
+              --no-warmup >> "$HOME/model.log" 2>&1 &
+            sleep 5
+          fi
+          if ! pgrep -f "supervisor.py" >/dev/null; then
+            ZD_PASS="$VNCPASS" ZD_SESSION_END="$ENDS" ZD_MODEL=ZD-1 \
+            ZD_RELOAD_TOKEN="${RELAY_TOKEN:-}" \
+              nohup python3 /opt/zd/chat/supervisor.py >> "$HOME/chat.log" 2>&1 &
+            sleep 2
+          fi
+          start_agent
+          if ! pgrep -f "cloudflared tunnel" >/dev/null; then
+            nohup ./cloudflared tunnel --url http://127.0.0.1:8080 --no-autoupdate > tunnel.log 2>&1 &
+            sleep 10
+          fi
+        done
